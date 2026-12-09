@@ -1,11 +1,7 @@
-import { db } from './config.js';
 import { carregarChamados } from './historico.js';
-import { buscarTudo, emCache, mesAno, dataBR, esc, STATUS, CLASSIFICACAO } from './util.js';
-
-const carregarEmpreendimentos = () => emCache('empreendimentos', () =>
-  buscarTudo('empreendimentos', '*', (q) => q.order('ordem_entrega')));
-const carregarLocais = () => emCache('locais', () =>
-  buscarTudo('locais', 'id,empreendimento_id,tipo,identificacao', (q) => q.order('identificacao')));
+import { carregarEmpreendimentos, carregarLocais } from './listas.js';
+import { abrirChamado } from './chamado.js';
+import { mesAno, dataBR, esc, STATUS, CLASSIFICACAO } from './util.js';
 
 export async function telaUnidade(el, [localId]) {
   if (localId) return ficha(el, Number(localId));
@@ -84,7 +80,7 @@ async function ficha(el, localId) {
       ${lista.map((c) => {
         const st = STATUS[c.status];
         return `
-        <li>
+        <li data-id="${c.id}">
           <div class="lt-data">${c.data_conclusao ? dataBR(c.data_conclusao) : mesAno(c.data_ref)}</div>
           <div class="lt-cartao">
             <div class="lt-cabeca">
@@ -104,6 +100,6 @@ async function ficha(el, localId) {
       }).join('') || '<p class="vazio">Nenhum atendimento registrado nesta unidade.</p>'}
     </ol>
   </section>`;
+  el.querySelectorAll('.linha-tempo li[data-id]').forEach((li) => li.addEventListener('click', () => abrirChamado(Number(li.dataset.id), () => ficha(el, localId))));
 }
 
-export { carregarEmpreendimentos };

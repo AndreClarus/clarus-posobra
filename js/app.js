@@ -3,13 +3,17 @@ import { limparCache } from './util.js';
 import { telaHistorico } from './historico.js';
 import { telaUnidade } from './unidade.js';
 import { telaCadastros } from './cadastros.js';
+import { telaAbertos } from './abertos.js';
+import { telaNovo } from './novo.js';
+import { fecharPainel } from './chamado.js';
 
 const conteudo = document.getElementById('conteudo');
 const rotas = {
   historico: telaHistorico,
   unidade: telaUnidade,
   cadastros: telaCadastros,
-  abertos: emBreve('Em aberto', 'A grade de chamados em aberto, com as cores e filtros, chega na etapa 2.'),
+  abertos: telaAbertos,
+  novo: telaNovo,
   agenda: emBreve('Agenda', 'A agenda por dia, semana e mês chega na etapa 3.'),
 };
 
@@ -18,9 +22,11 @@ function emBreve(titulo, texto) {
 }
 
 async function navegar() {
-  const [, rota = 'historico', ...params] = (location.hash || '#/historico').split('/');
+  fecharPainel();
+  document.querySelectorAll('.modal-fundo').forEach((m) => m.remove());
+  const [, rota = 'abertos', ...params] = (location.hash || '#/abertos').split('/');
   document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('ativo', a.getAttribute('href') === `#/${rota}`));
-  const tela = rotas[rota] || telaHistorico;
+  const tela = rotas[rota] || telaAbertos;
   conteudo.innerHTML = '<p class="carregando">Carregando…</p>';
   try {
     await tela(conteudo, params.map(decodeURIComponent));

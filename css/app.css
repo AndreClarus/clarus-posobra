@@ -115,3 +115,63 @@ input:focus, select:focus { outline: 2px solid #9db4e8; outline-offset: 0; }
   .numeros { width: 100%; }
   .numeros div { flex: 1; min-width: 0; }
 }
+
+/* ---------- etapa 2 ---------- */
+.empurrar { margin-left: auto; text-decoration: none; }
+.btn-mini { padding: 3px 10px; min-height: 0; font-size: .8rem; }
+.link-celula { text-decoration: underline; cursor: pointer; font-weight: 600; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.legenda-item { display: flex; align-items: center; gap: 7px; font: inherit; font-size: .85rem; background: var(--cartao); border: 1px solid var(--linha); border-radius: 99px; padding: 5px 12px; cursor: pointer; }
+.legenda-item i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.2); }
+.legenda-item b { color: var(--suave); font-weight: 600; }
+.legenda-item.ativo { border-color: var(--azul); box-shadow: 0 0 0 1px var(--azul); }
+#a-tabela .tabulator-row { border-bottom: 1px solid rgba(0,0,0,.08); }
+#a-tabela .tabulator-row:hover { filter: brightness(.96); background: inherit !important; }
+
+.pagina-estreita { max-width: 860px; }
+.cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 16px; margin-bottom: 12px; }
+.cartao label, .modal label { display: grid; gap: 6px; font-size: .85rem; color: var(--suave); }
+textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 8px; resize: vertical; color: var(--texto); }
+.form-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.form-grade .largo { grid-column: 1 / -1; }
+.anexos-aviso { font-size: .85rem; color: var(--suave); background: #f7f8fa; border: 1px dashed var(--linha); border-radius: 8px; padding: 10px 12px; }
+.anteriores { margin-top: 6px; font-size: .88rem; }
+.anteriores ul { margin: 6px 0 0; padding-left: 18px; }
+.suave { color: var(--suave); }
+
+.painel-fundo { position: fixed; inset: 0; background: rgba(15,20,35,.35); z-index: 30; }
+.painel { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); background: var(--fundo); z-index: 31; overflow-y: auto; box-shadow: -10px 0 30px rgba(0,0,0,.2); }
+.painel-corpo { padding: 18px 20px 40px; position: relative; }
+.painel-fechar { position: absolute; top: 10px; right: 10px; font-size: 1.1rem; }
+.painel h2 { margin: 2px 0 8px; font-size: 1.3rem; }
+.painel h2 small { font-size: .85rem; color: var(--suave); font-weight: 500; }
+.painel h3 { font-size: 1rem; margin: 20px 0 8px; }
+.dados { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; margin: 14px 0; font-size: .92rem; }
+.dados dt { color: var(--suave); }
+.dados dd { margin: 0; }
+.painel-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.painel-acoes .btn { text-decoration: none; }
+.eventos { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--linha); display: grid; gap: 10px; font-size: .9rem; }
+.eventos li span { display: block; font-size: .78rem; color: var(--suave); }
+.linha-tempo li[data-id] { cursor: pointer; }
+
+.modal-fundo { position: fixed; inset: 0; background: rgba(15,20,35,.45); z-index: 40; display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+.modal { background: var(--cartao); border-radius: 14px; padding: 20px; width: min(620px, 100%); display: grid; gap: 12px; }
+.modal h2 { margin: 0; font-size: 1.2rem; }
+.modal fieldset { border: 1px solid var(--linha); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
+.modal legend { font-size: .85rem; color: var(--suave); padding: 0 4px; }
+.opcoes-equipe, .opcoes-clas { display: flex; flex-wrap: wrap; gap: 6px; }
+.opcao { display: flex !important; align-items: center; gap: 6px; border: 1px solid var(--linha); border-radius: 99px; padding: 5px 12px; cursor: pointer; color: var(--texto) !important; font-size: .88rem !important; }
+.opcao input { min-height: 0; margin: 0; }
+.opcao:has(input:checked) { background: var(--azul); color: #fff !important; border-color: var(--azul); }
+.sugestoes { display: flex; flex-wrap: wrap; gap: 6px; font-size: .82rem; color: var(--suave); }
+.sugestoes span { width: 100%; }
+.chip-botao { border: 1px solid var(--linha); cursor: pointer; text-align: left; font: inherit; font-size: .8rem; }
+.modal-acoes { display: flex; justify-content: flex-end; gap: 8px; }
+.modal-acoes .btn { text-decoration: none; }
+
+@media (max-width: 760px) {
+  .form-grade { grid-template-columns: 1fr; }
+  .titulo-linha { flex-wrap: wrap; }
+  .modal-fundo { place-items: start center; }
+}

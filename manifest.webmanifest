@@ -1,7 +1,7 @@
 {
   "name": "Pós-Obra Clarus",
   "short_name": "Pós-Obra",
-  "start_url": "./#/historico",
+  "start_url": "./#/abertos",
   "display": "standalone",
   "background_color": "#1f2a44",
   "theme_color": "#1f2a44",

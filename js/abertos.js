@@ -1,0 +1,162 @@
+// Grade de atendimentos em aberto (substitui a planilha "Pós Obra – Em aberto")
+import { db } from './config.js';
+import { carregarListas } from './listas.js';
+import { abrirChamado, concluir } from './chamado.js';
+import { buscarTudo, STATUS, esc, dataBR, semAcento, aviso, limparCache, ehCelular } from './util.js';
+
+const ORDEM = ['terceirizado', 'aguardando_cliente', 'proximo_agendar', 'agendado', 'sem_previsao'];
+
+export async function telaAbertos(el) {
+  el.innerHTML = `
+  <section class="pagina">
+    <div class="titulo-linha">
+      <h1>Atendimentos em aberto</h1>
+      <span id="a-contador" class="contador"></span>
+      <a href="#/novo" class="btn btn-primario empurrar">+ Novo atendimento</a>
+    </div>
+    <div id="a-legenda" class="legenda"></div>
+    <div class="filtros">
+      <input id="a-busca" type="search" placeholder="Buscar unidade, cliente, problema…">
+      <select id="a-obra"><option value="">Todos os empreendimentos</option></select>
+      <select id="a-cat"><option value="">Todas as categorias</option></select>
+      <select id="a-terc"><option value="">Todos os responsáveis</option></select>
+      <label class="periodo">Recebido de <input id="a-de" type="date"></label>
+      <label class="periodo">até <input id="a-ate" type="date"></label>
+      <button id="a-limpar" class="btn btn-leve">Limpar</button>
+      <button id="a-excel" class="btn">Exportar Excel</button>
+    </div>
+    <div id="a-tabela" class="tabela"></div>
+    <p class="dica">Clique numa célula para editar (status, categoria, terceiro, observação…). Clique no código para abrir o atendimento.</p>
+  </section>`;
+
+  const [{ emps, equipes, categorias }, dados, visitas] = await Promise.all([
+    carregarListas(),
+    buscarTudo('v_chamados', 'id,codigo,status,empreendimento,sigla,local_id,unidade,cliente,telefone,data_recebimento,descricao,categoria,terceiro,observacao,responsaveis', (q) => q.neq('status', 'concluido')),
+    buscarTudo('visitas', 'chamado_id,data,hora,status', (q) => q.neq('status', 'cancelada').order('data')),
+  ]);
+  const proxVisita = {};
+  const hoje = new Date().toISOString().slice(0, 10);
+  visitas.forEach((v) => { if (v.data >= hoje && !proxVisita[v.chamado_id]) proxVisita[v.chamado_id] = v.data; });
+  dados.forEach((d) => { d.visita = proxVisita[d.id] || null; });
+
+  const terceiros = equipes.filter((e) => e.tipo === 'terceiro' && e.ativo);
+  const idCategoria = Object.fromEntries(categorias.map((c) => [c.nome, c.id]));
+  const idEquipe = Object.fromEntries(equipes.map((e) => [e.nome, e.id]));
+
+  const opcoes = (sel, valores) => { const s = el.querySelector(sel); valores.forEach((v) => s.add(new Option(v, v))); };
+  opcoes('#a-obra', emps.map((e) => e.nome));
+  opcoes('#a-cat', categorias.map((c) => c.nome));
+  opcoes('#a-terc', [...new Set(dados.map((d) => d.terceiro).filter(Boolean))].sort());
+
+  const celular = ehCelular();
+  let filtroStatus = '';
+  const tabela = new Tabulator(el.querySelector('#a-tabela'), {
+    data: dados,
+    index: 'id',
+    layout: 'fitColumns',
+    height: 'calc(100vh - 290px)',
+    responsiveLayout: celular ? 'collapse' : false,
+    placeholder: 'Nenhum atendimento em aberto',
+    initialSort: [{ column: 'data_recebimento', dir: 'asc' }, { column: 'sigla', dir: 'asc' }],
+    rowFormatter: (row) => {
+      const st = STATUS[row.getData().status] || STATUS.sem_previsao;
+      row.getElement().style.background = st.cor;
+      row.getElement().style.color = st.texto;
+    },
+    columns: [
+      { title: 'Código', field: 'codigo', width: 118, cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
+      { title: 'Obra', field: 'sigla', width: 68 },
+      { title: 'Unid.', field: 'unidade', width: 80 },
+      { title: 'Cliente', field: 'cliente', width: 110, editor: 'input', responsive: 2 },
+      { title: 'Recebido', field: 'data_recebimento', width: 100, editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
+      { title: 'Ocorrência', field: 'descricao', minWidth: 220, editor: 'textarea', formatter: 'textarea' },
+      { title: 'Categoria', field: 'categoria', width: 140, editor: 'list', editorParams: { values: categorias.map((c) => c.nome), autocomplete: true }, responsive: 3 },
+      { title: 'Status', field: 'status', width: 170, editor: 'list',
+        editorParams: { values: Object.fromEntries(Object.entries(STATUS).filter(([k]) => k !== 'concluido').map(([k, v]) => [k, v.nome])) },
+        formatter: (c) => esc(STATUS[c.getValue()]?.nome || '') },
+      { title: 'Terceiro', field: 'terceiro', width: 120, editor: 'list', editorParams: { values: ['', ...terceiros.map((t) => t.nome)], autocomplete: true }, responsive: 2 },
+      { title: 'Observação', field: 'observacao', minWidth: 150, editor: 'input', responsive: 2 },
+      { title: 'Visita', field: 'visita', width: 92, formatter: (c) => dataBR(c.getValue()), responsive: 3 },
+      { title: '', field: 'id', width: 92, headerSort: false, hozAlign: 'center', formatter: () => '<button class="btn btn-mini">Concluir</button>',
+        cellClick: (e, c) => { if (e.target.closest('button')) concluir(c.getRow().getData(), recarregar); } },
+    ],
+  });
+
+  async function recarregar() { limparCache('chamados'); await telaAbertos(el); }
+
+  tabela.on('cellEdited', async (cell) => {
+    const d = cell.getRow().getData();
+    const campo = cell.getField();
+    let valor = cell.getValue() === '' ? null : cell.getValue();
+    let alteracao;
+    if (campo === 'categoria') alteracao = { categoria_id: valor ? idCategoria[valor] : null };
+    else if (campo === 'terceiro') alteracao = { terceiro_id: valor ? idEquipe[valor] : null, ...(valor && d.status !== 'terceirizado' ? { status: 'terceirizado' } : {}) };
+    else alteracao = { [campo]: valor };
+    const { error } = await db.from('chamados').update(alteracao).eq('id', d.id);
+    if (error) { aviso(`Não salvou: ${error.message}`, 'erro'); cell.restoreOldValue(); return; }
+    if (alteracao.status) cell.getRow().update({ status: alteracao.status });
+    cell.getRow().reformat();
+    limparCache('chamados');
+    desenharLegenda();
+    aviso('Salvo');
+  });
+
+  function desenharLegenda() {
+    const qtd = {};
+    tabela.getData().forEach((d) => { qtd[d.status] = (qtd[d.status] || 0) + 1; });
+    el.querySelector('#a-legenda').innerHTML = ORDEM.map((k) => `
+      <button class="legenda-item ${filtroStatus === k ? 'ativo' : ''}" data-status="${k}">
+        <i style="background:${STATUS[k].cor}"></i>${STATUS[k].nome}<b>${qtd[k] || 0}</b>
+      </button>`).join('');
+    el.querySelectorAll('.legenda-item').forEach((b) => b.addEventListener('click', () => {
+      filtroStatus = filtroStatus === b.dataset.status ? '' : b.dataset.status;
+      desenharLegenda(); filtrar();
+    }));
+  }
+
+  const filtrar = () => {
+    const busca = semAcento(el.querySelector('#a-busca').value).trim();
+    const obra = el.querySelector('#a-obra').value;
+    const cat = el.querySelector('#a-cat').value;
+    const terc = el.querySelector('#a-terc').value;
+    const de = el.querySelector('#a-de').value;
+    const ate = el.querySelector('#a-ate').value;
+    tabela.setFilter((d) => {
+      if (filtroStatus && d.status !== filtroStatus) return false;
+      if (obra && d.empreendimento !== obra) return false;
+      if (cat && d.categoria !== cat) return false;
+      if (terc && d.terceiro !== terc) return false;
+      if (de && (d.data_recebimento || '') < de) return false;
+      if (ate && (d.data_recebimento || '9') > ate) return false;
+      if (busca) {
+        const t = semAcento(`${d.unidade} ${d.sigla} ${d.empreendimento} ${d.cliente} ${d.descricao} ${d.observacao} ${d.codigo} ${d.terceiro}`);
+        if (!busca.split(/\s+/).every((p) => t.includes(p))) return false;
+      }
+      return true;
+    });
+  };
+  const contar = () => { el.querySelector('#a-contador').textContent = `${tabela.getDataCount('active')} de ${tabela.getDataCount()}`; };
+  tabela.on('dataFiltered', () => setTimeout(contar));
+  tabela.on('tableBuilt', () => { contar(); desenharLegenda(); });
+
+  let espera;
+  el.querySelector('#a-busca').addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(filtrar, 200); });
+  el.querySelectorAll('.filtros select, .filtros input[type=date]').forEach((s) => s.addEventListener('change', filtrar));
+  el.querySelector('#a-limpar').addEventListener('click', () => {
+    el.querySelectorAll('.filtros select, .filtros input').forEach((i) => { i.value = ''; });
+    filtroStatus = ''; desenharLegenda(); filtrar();
+  });
+  el.querySelector('#a-excel').addEventListener('click', () => exportarExcel(tabela.getData('active')));
+}
+
+// Excel no formato da planilha atual, com a cor da linha em uma coluna de status
+function exportarExcel(linhas) {
+  const ws = XLSX.utils.aoa_to_sheet([
+    ['Código', 'Obra', 'Apto', 'Cliente', 'Telefone', 'Data', 'Ocorrência', 'Categoria', 'Status', 'Terceiro', 'Observação'],
+    ...linhas.map((d) => [d.codigo, d.empreendimento, d.unidade, d.cliente, d.telefone, dataBR(d.data_recebimento), d.descricao, d.categoria, STATUS[d.status]?.nome, d.terceiro, d.observacao]),
+  ]);
+  ws['!cols'] = [12, 16, 8, 14, 14, 11, 60, 18, 22, 14, 30].map((w) => ({ wch: w }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Em aberto');
+  XLSX.writeFile(wb, `Pos Obra - Em aberto ${new Date().toISOString().slice(0, 10)}.xlsx`);
+}
