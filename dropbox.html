@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conectar Dropbox · Pós-Obra Clarus</title>
+<link href="css/app.css" rel="stylesheet">
+<style>
+  .caixa { max-width: 620px; margin: 40px auto; padding: 0 16px; display: grid; gap: 14px; }
+  code, textarea { font-family: ui-monospace, Consolas, monospace; }
+  textarea { width: 100%; min-height: 90px; }
+</style>
+</head>
+<body>
+<main class="caixa">
+  <h1>Conectar o backup ao Dropbox</h1>
+  <div id="passo1" class="cartao">
+    <p>1. Cole a <b>App key</b> do app criado no Dropbox e clique em Conectar. O Dropbox vai pedir para você autorizar.</p>
+    <input id="chave" placeholder="App key" style="width:100%">
+    <p><button id="conectar" class="btn btn-primario">Conectar ao Dropbox</button></p>
+  </div>
+  <div id="passo2" class="cartao" hidden>
+    <p>2. Pronto. Copie o código abaixo e cadastre como segredo <b>DROPBOX_REFRESH_TOKEN</b> no repositório <b>clarus-posobra-dados</b> (Settings → Secrets and variables → Actions). Não compartilhe este código com ninguém.</p>
+    <textarea id="token" readonly></textarea>
+    <p><button id="copiar" class="btn">Copiar</button></p>
+    <p>Cadastre também a App key como segredo <b>DROPBOX_APP_KEY</b>: <code id="chave2"></code></p>
+  </div>
+  <p id="erro" class="erro" hidden></p>
+</main>
+<script>
+const REDIRECT = location.origin + location.pathname;
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const erro = (m) => { const e = document.getElementById('erro'); e.textContent = m; e.hidden = false; };
+
+document.getElementById('conectar').onclick = async () => {
+  const chave = document.getElementById('chave').value.trim();
+  if (!chave) return erro('Cole a App key.');
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  sessionStorage.setItem('dbx', JSON.stringify({ chave, verifier }));
+  location.href = 'https://www.dropbox.com/oauth2/authorize?' + new URLSearchParams({
+    client_id: chave, response_type: 'code', token_access_type: 'offline',
+    code_challenge: challenge, code_challenge_method: 'S256', redirect_uri: REDIRECT,
+  });
+};
+
+(async () => {
+  const code = new URLSearchParams(location.search).get('code');
+  if (!code) return;
+  const salvo = JSON.parse(sessionStorage.getItem('dbx') || 'null');
+  if (!salvo) return erro('Sessão perdida. Comece de novo.');
+  const r = await fetch('https://api.dropboxapi.com/oauth2/token', {
+    method: 'POST',
+    body: new URLSearchParams({ code, grant_type: 'authorization_code', client_id: salvo.chave, code_verifier: salvo.verifier, redirect_uri: REDIRECT }),
+  });
+  const j = await r.json();
+  sessionStorage.removeItem('dbx');
+  history.replaceState(null, '', REDIRECT);
+  if (!j.refresh_token) return erro('O Dropbox não devolveu o código: ' + (j.error_description || j.error || r.status));
+  document.getElementById('passo1').hidden = true;
+  document.getElementById('passo2').hidden = false;
+  document.getElementById('token').value = j.refresh_token;
+  document.getElementById('chave2').textContent = salvo.chave;
+  document.getElementById('copiar').onclick = () => navigator.clipboard.writeText(j.refresh_token).then(() => { document.getElementById('copiar').textContent = 'Copiado'; });
+})();
+</script>
+</body>
+</html>
