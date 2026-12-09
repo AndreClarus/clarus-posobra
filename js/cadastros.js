@@ -1,5 +1,5 @@
 import { db } from './config.js';
-import { buscarTudo, limparCache, aviso, ehCelular } from './util.js';
+import { buscarTudo, limparCache, aviso, ehCelular, ordemObra } from './util.js';
 
 const ABAS = {
   empreendimentos: {
@@ -59,6 +59,7 @@ export async function telaCadastros(el, [aba = 'empreendimentos']) {
 
   const tabelaNome = aba in ABAS ? aba : 'empreendimentos';
   const dados = await buscarTudo(tabelaNome, '*', (q) => q.order(conf.ordem));
+  if (tabelaNome === 'empreendimentos') dados.sort(ordemObra);
   const tabela = new Tabulator(el.querySelector('#c-tabela'), {
     data: dados,
     index: 'id',

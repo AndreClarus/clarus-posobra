@@ -1,4 +1,5 @@
 import { buscarTudo, emCache, mesAno, esc, semAcento, CLASSIFICACAO, ehCelular } from './util.js';
+import { carregarEmpreendimentos } from './listas.js';
 
 const COLUNAS = 'id,codigo,status,classificacao,empreendimento,sigla,local_id,unidade,data_ref,mes_referencia,data_conclusao,descricao,solucao,categoria,fornecedor,terceiro,responsaveis';
 
@@ -31,7 +32,7 @@ export async function telaHistorico(el) {
     const s = el.querySelector(sel);
     [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt')).forEach((v) => s.add(new Option(v, v)));
   };
-  opcoes('#h-obra', dados.map((d) => d.empreendimento));
+  (await carregarEmpreendimentos()).forEach((e) => el.querySelector('#h-obra').add(new Option(e.nome, e.nome)));
   opcoes('#h-cat', dados.map((d) => d.categoria));
   Object.entries(CLASSIFICACAO).forEach(([k, v]) => el.querySelector('#h-clas').add(new Option(v, k)));
   opcoes('#h-resp', dados.flatMap((d) => [...(d.responsaveis || '').split(' / '), d.fornecedor, d.terceiro]));

@@ -1,7 +1,7 @@
 import { carregarChamados } from './historico.js';
 import { carregarEmpreendimentos, carregarLocais } from './listas.js';
 import { abrirChamado } from './chamado.js';
-import { mesAno, dataBR, esc, STATUS, CLASSIFICACAO } from './util.js';
+import { mesAno, dataBR, esc, STATUS, CLASSIFICACAO, ordemUnidade } from './util.js';
 
 export async function telaUnidade(el, [localId]) {
   if (localId) return ficha(el, Number(localId));
@@ -33,7 +33,7 @@ async function escolher(el) {
     const lista = el.querySelector('#u-lista');
     if (!obra) { lista.innerHTML = '<p class="vazio">Escolha um empreendimento para ver as unidades.</p>'; return; }
     const doEmp = locais.filter((l) => String(l.empreendimento_id) === obra && (!busca || l.identificacao.toLowerCase().includes(busca)));
-    doEmp.sort((a, b) => (parseInt(a.identificacao) || 1e9) - (parseInt(b.identificacao) || 1e9) || a.identificacao.localeCompare(b.identificacao));
+    doEmp.sort((a, b) => ordemUnidade(a.identificacao, b.identificacao));
     lista.innerHTML = doEmp.map((l) => `
       <a class="cartao-unidade ${l.tipo !== 'unidade' ? 'area' : ''}" href="#/unidade/${l.id}">
         <strong>${esc(l.identificacao)}</strong><span>${qtd[l.id] || 0} atend.</span>

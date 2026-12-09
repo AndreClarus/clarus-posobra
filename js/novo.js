@@ -2,7 +2,7 @@
 import { db } from './config.js';
 import { carregarListas } from './listas.js';
 import { carregarChamados } from './historico.js';
-import { STATUS, esc, dataBR, mesAno, semAcento, aviso, limparCache } from './util.js';
+import { STATUS, esc, dataBR, mesAno, semAcento, aviso, limparCache, ordemUnidade } from './util.js';
 import { enviarAnexos } from './drive.js';
 import { pegarPendente, aceitarColarArrastar } from './recebido.js';
 
@@ -74,7 +74,7 @@ export async function telaNovo(el) {
   aceitarColarArrastar(f, juntarArquivos);
 
   const atualizarUnidades = () => {
-    const lista = locais.filter((l) => String(l.empreendimento_id) === f.emp.value);
+    const lista = locais.filter((l) => String(l.empreendimento_id) === f.emp.value).sort((a, b) => ordemUnidade(a.identificacao, b.identificacao));
     el.querySelector('#n-unidades').innerHTML = lista.map((l) => `<option value="${esc(l.identificacao)}">`).join('');
     alertas();
   };

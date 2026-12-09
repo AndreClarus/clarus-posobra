@@ -1,8 +1,8 @@
 // Listas de apoio (empreendimentos, locais, equipes, categorias) com cache
-import { buscarTudo, emCache } from './util.js';
+import { buscarTudo, emCache, ordemObra } from './util.js';
 
 export const carregarEmpreendimentos = () => emCache('empreendimentos', () =>
-  buscarTudo('empreendimentos', '*', (q) => q.order('ordem_entrega')));
+  buscarTudo('empreendimentos', '*').then((l) => l.sort(ordemObra)));
 export const carregarLocais = () => emCache('locais', () =>
   buscarTudo('locais', 'id,empreendimento_id,tipo,identificacao', (q) => q.order('identificacao')));
 export const carregarEquipes = () => emCache('equipes', () =>

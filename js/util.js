@@ -55,4 +55,14 @@ export function aviso(msg, tipo = 'ok') {
   setTimeout(() => el.remove(), 3200);
 }
 
+// Obras: da entrega mais recente para a mais antiga (sem data no fim)
+export const ordemObra = (a, b) => (b.data_entrega || '0000').localeCompare(a.data_entrega || '0000') || a.nome.localeCompare(b.nome, 'pt');
+
+// Unidades: Condomínio e áreas comuns primeiro, depois os aptos do menor para o maior
+export function ordemUnidade(a, b) {
+  const peso = (u) => (/^cond/i.test(u) ? 0 : /^\d/.test(u) ? 2 : 1);
+  const ua = String(a ?? ''), ub = String(b ?? '');
+  return peso(ua) - peso(ub) || (parseInt(ua) || 0) - (parseInt(ub) || 0) || ua.localeCompare(ub, 'pt', { numeric: true });
+}
+
 export const ehCelular = () => window.matchMedia('(max-width: 760px)').matches;

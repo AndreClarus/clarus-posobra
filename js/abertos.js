@@ -2,7 +2,7 @@
 import { db } from './config.js';
 import { carregarListas } from './listas.js';
 import { abrirChamado, concluir } from './chamado.js';
-import { buscarTudo, STATUS, esc, dataBR, semAcento, aviso, limparCache, ehCelular } from './util.js';
+import { buscarTudo, STATUS, esc, dataBR, semAcento, aviso, limparCache, ehCelular, ordemUnidade } from './util.js';
 
 const ORDEM = ['terceirizado', 'aguardando_cliente', 'proximo_agendar', 'agendado', 'sem_previsao'];
 
@@ -43,6 +43,8 @@ export async function telaAbertos(el) {
   const idCategoria = Object.fromEntries(categorias.map((c) => [c.nome, c.id]));
   const idEquipe = Object.fromEntries(equipes.map((e) => [e.nome, e.id]));
 
+  const posObra = Object.fromEntries(emps.map((e, i) => [e.nome, i]));
+  dados.sort((a, b) => (posObra[a.empreendimento] ?? 99) - (posObra[b.empreendimento] ?? 99) || ordemUnidade(a.unidade, b.unidade) || (a.data_recebimento || '').localeCompare(b.data_recebimento || ''));
   const opcoes = (sel, valores) => { const s = el.querySelector(sel); valores.forEach((v) => s.add(new Option(v, v))); };
   opcoes('#a-obra', emps.map((e) => e.nome));
   opcoes('#a-cat', categorias.map((c) => c.nome));
@@ -50,6 +52,7 @@ export async function telaAbertos(el) {
 
   const celular = ehCelular();
   let filtroStatus = '';
+  const escondidos = new Set();
   const tabela = new Tabulator(el.querySelector('#a-tabela'), {
     data: dados,
     index: 'id',
@@ -57,7 +60,6 @@ export async function telaAbertos(el) {
     height: 'calc(100vh - 290px)',
     responsiveLayout: celular ? 'collapse' : false,
     placeholder: 'Nenhum atendimento em aberto',
-    initialSort: [{ column: 'data_recebimento', dir: 'asc' }, { column: 'sigla', dir: 'asc' }],
     rowFormatter: (row) => {
       const st = STATUS[row.getData().status] || STATUS.sem_previsao;
       row.getElement().style.background = st.cor;
@@ -105,13 +107,29 @@ export async function telaAbertos(el) {
     const qtd = {};
     tabela.getData().forEach((d) => { qtd[d.status] = (qtd[d.status] || 0) + 1; });
     el.querySelector('#a-legenda').innerHTML = ORDEM.map((k) => `
-      <button class="legenda-item ${filtroStatus === k ? 'ativo' : ''}" data-status="${k}">
+      <button class="legenda-item ${filtroStatus === k ? 'ativo' : ''} ${escondidos.has(k) ? 'escondido' : ''}" data-status="${k}" title="Toque: mostrar só esta cor · Segurar: esconder esta cor">
         <i style="background:${STATUS[k].cor}"></i>${STATUS[k].nome}<b>${qtd[k] || 0}</b>
       </button>`).join('');
-    el.querySelectorAll('.legenda-item').forEach((b) => b.addEventListener('click', () => {
-      filtroStatus = filtroStatus === b.dataset.status ? '' : b.dataset.status;
-      desenharLegenda(); filtrar();
-    }));
+    el.querySelectorAll('.legenda-item').forEach((b) => {
+      const k = b.dataset.status;
+      let timer = null, segurou = false;
+      const esconder = () => {
+        segurou = true;
+        if (escondidos.has(k)) escondidos.delete(k); else escondidos.add(k);
+        if (filtroStatus === k) filtroStatus = '';
+        if (navigator.vibrate) navigator.vibrate(30);
+        desenharLegenda(); filtrar();
+      };
+      b.addEventListener('pointerdown', () => { segurou = false; timer = setTimeout(esconder, 550); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach((e) => b.addEventListener(e, () => clearTimeout(timer)));
+      b.addEventListener('contextmenu', (ev) => { ev.preventDefault(); if (!segurou) esconder(); });
+      b.addEventListener('click', () => {
+        if (segurou) { segurou = false; return; }
+        escondidos.delete(k);
+        filtroStatus = filtroStatus === k ? '' : k;
+        desenharLegenda(); filtrar();
+      });
+    });
   }
 
   const filtrar = () => {
@@ -123,6 +141,7 @@ export async function telaAbertos(el) {
     const ate = el.querySelector('#a-ate').value;
     tabela.setFilter((d) => {
       if (filtroStatus && d.status !== filtroStatus) return false;
+      if (escondidos.has(d.status)) return false;
       if (obra && d.empreendimento !== obra) return false;
       if (cat && d.categoria !== cat) return false;
       if (terc && d.terceiro !== terc) return false;
@@ -144,7 +163,7 @@ export async function telaAbertos(el) {
   el.querySelectorAll('.filtros select, .filtros input[type=date]').forEach((s) => s.addEventListener('change', filtrar));
   el.querySelector('#a-limpar').addEventListener('click', () => {
     el.querySelectorAll('.filtros select, .filtros input').forEach((i) => { i.value = ''; });
-    filtroStatus = ''; desenharLegenda(); filtrar();
+    filtroStatus = ''; escondidos.clear(); desenharLegenda(); filtrar();
   });
   el.querySelector('#a-excel').addEventListener('click', () => exportarExcel(tabela.getData('active')));
 }
