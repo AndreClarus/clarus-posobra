@@ -1,0 +1,58 @@
+import { db } from './config.js';
+import { limparCache } from './util.js';
+import { telaHistorico } from './historico.js';
+import { telaUnidade } from './unidade.js';
+import { telaCadastros } from './cadastros.js';
+
+const conteudo = document.getElementById('conteudo');
+const rotas = {
+  historico: telaHistorico,
+  unidade: telaUnidade,
+  cadastros: telaCadastros,
+  abertos: emBreve('Em aberto', 'A grade de chamados em aberto, com as cores e filtros, chega na etapa 2.'),
+  agenda: emBreve('Agenda', 'A agenda por dia, semana e mês chega na etapa 3.'),
+};
+
+function emBreve(titulo, texto) {
+  return (el) => { el.innerHTML = `<section class="pagina"><h1>${titulo}</h1><p class="vazio">${texto}</p></section>`; };
+}
+
+async function navegar() {
+  const [, rota = 'historico', ...params] = (location.hash || '#/historico').split('/');
+  document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('ativo', a.getAttribute('href') === `#/${rota}`));
+  const tela = rotas[rota] || telaHistorico;
+  conteudo.innerHTML = '<p class="carregando">Carregando…</p>';
+  try {
+    await tela(conteudo, params.map(decodeURIComponent));
+  } catch (e) {
+    console.error(e);
+    conteudo.innerHTML = `<section class="pagina"><p class="erro">Não foi possível carregar: ${e.message || e}</p></section>`;
+  }
+}
+
+function mostrar(logado) {
+  document.getElementById('tela-login').hidden = logado;
+  document.getElementById('app').hidden = !logado;
+  if (logado) navegar();
+}
+
+document.getElementById('form-login').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  const erro = document.getElementById('login-erro');
+  erro.hidden = true;
+  const { error } = await db.auth.signInWithPassword({ email: f.get('email'), password: f.get('senha') });
+  if (error) { erro.textContent = 'E-mail ou senha incorretos.'; erro.hidden = false; }
+});
+
+document.getElementById('sair').addEventListener('click', async () => {
+  await db.auth.signOut();
+  limparCache();
+});
+
+window.addEventListener('hashchange', navegar);
+db.auth.onAuthStateChange((evento, sessao) => {
+  if (evento === 'INITIAL_SESSION' || evento === 'SIGNED_IN' || evento === 'SIGNED_OUT') mostrar(!!sessao);
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
