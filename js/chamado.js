@@ -3,6 +3,7 @@ import { db } from './config.js';
 import { carregarListas } from './listas.js';
 import { carregarChamados } from './historico.js';
 import { STATUS, CLASSIFICACAO, esc, dataBR, mesAno, aviso, limparCache, semAcento } from './util.js';
+import { driveConectado, conectarDrive, enviarAnexos, urlArquivo, linkDrive } from './drive.js';
 
 const EVENTOS = {
   criado: 'Atendimento cadastrado',
@@ -24,10 +25,11 @@ export async function abrirChamado(id, aoMudar = () => {}) {
   fundo.addEventListener('click', fecharPainel);
   document.body.append(fundo, painel);
 
-  const [{ data: c, error }, { data: hist }, { data: visitas }] = await Promise.all([
+  const [{ data: c, error }, { data: hist }, { data: visitas }, { data: anexos }] = await Promise.all([
     db.from('v_chamados').select('*').eq('id', id).single(),
     db.from('historico').select('*').eq('chamado_id', id).order('quando'),
     db.from('visitas').select('*').eq('chamado_id', id).order('data'),
+    db.from('anexos').select('*').eq('chamado_id', id).is('excluido_em', null).order('criado_em'),
   ]);
   if (error) { painel.querySelector('.painel-corpo').innerHTML = `<p class="erro">${esc(error.message)}</p>`; return; }
   const st = STATUS[c.status];
@@ -64,12 +66,46 @@ export async function abrirChamado(id, aoMudar = () => {}) {
       ${c.status !== 'concluido' ? '<button class="btn btn-primario" data-acao="concluir">Concluir atendimento</button>' : ''}
       <a class="btn" href="#/unidade/${c.local_id}">Ficha da unidade</a>
     </div>
+    <h3>Fotos e vídeos <small class="suave">${(anexos || []).length}</small></h3>
+    <div class="anexos" id="p-anexos"></div>
+    <div class="painel-acoes">
+      ${(anexos || []).length ? '<button class="btn" data-acao="ver" hidden>Mostrar fotos</button>' : ''}
+      <label class="btn">+ Adicionar fotos/vídeos<input type="file" accept="image/*,video/*" multiple hidden data-acao="anexar"></label>
+      <span class="suave" data-progresso></span>
+    </div>
     <h3>Linha do tempo</h3>
     <ol class="eventos">
       ${eventos.map((e) => `<li><span>${e.quando && e.quando.length > 10 ? new Date(e.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : (e.quando?.endsWith('-01') && c.importado_de ? mesAno(e.quando) : dataBR(e.quando))}</span>${esc(e.texto)}</li>`).join('')}
     </ol>`;
   painel.querySelector('.painel-fechar').addEventListener('click', fecharPainel);
+  desenharAnexos(painel, anexos || []);
+  painel.querySelector('[data-acao=ver]')?.addEventListener('click', async (ev) => {
+    try { await conectarDrive(); ev.target.hidden = true; desenharAnexos(painel, anexos || []); } catch (e) { aviso(e.message, 'erro'); }
+  });
+  painel.querySelector('[data-acao=anexar]').addEventListener('change', async (ev) => {
+    const prog = painel.querySelector('[data-progresso]');
+    try {
+      await enviarAnexos(c, ev.target.files, c.status === 'concluido' ? 'conclusao' : 'abertura', (t) => { prog.textContent = t; });
+      aviso('Arquivos enviados para o Drive');
+      abrirChamado(id, aoMudar);
+    } catch (e) { prog.textContent = ''; aviso(e.message, 'erro'); }
+  });
   painel.querySelector('[data-acao=concluir]')?.addEventListener('click', () => concluir(c, () => { fecharPainel(); aoMudar(); }));
+}
+
+function desenharAnexos(painel, anexos) {
+  const caixa = painel.querySelector('#p-anexos');
+  if (!anexos.length) { caixa.innerHTML = '<p class="suave">Nenhum arquivo anexado.</p>'; return; }
+  const botaoVer = painel.querySelector('[data-acao=ver]');
+  if (!driveConectado()) {
+    if (botaoVer) botaoVer.hidden = false;
+    caixa.innerHTML = anexos.map((a) => `<a class="anexo anexo-icone" href="${linkDrive(a.drive_file_id)}" target="_blank">${a.tipo === 'video' ? '▶' : '🖼'}<span>${esc(a.nome)}</span></a>`).join('');
+    return;
+  }
+  caixa.innerHTML = anexos.map((a) => `<a class="anexo" href="${linkDrive(a.drive_file_id)}" target="_blank" data-arquivo="${a.drive_file_id}" data-tipo="${a.tipo}">${a.tipo === 'video' ? '<span class="anexo-video">▶ vídeo</span>' : '<span class="suave">…</span>'}</a>`).join('');
+  caixa.querySelectorAll('[data-tipo=foto]').forEach(async (el) => {
+    try { el.innerHTML = `<img src="${await urlArquivo(el.dataset.arquivo)}" alt="">`; } catch { el.innerHTML = '<span class="suave">foto</span>'; }
+  });
 }
 
 export function fecharPainel() {

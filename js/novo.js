@@ -3,6 +3,7 @@ import { db } from './config.js';
 import { carregarListas } from './listas.js';
 import { carregarChamados } from './historico.js';
 import { STATUS, esc, dataBR, mesAno, semAcento, aviso, limparCache } from './util.js';
+import { enviarAnexos } from './drive.js';
 
 export async function telaNovo(el) {
   const { emps, locais, equipes, categorias } = await carregarListas();
@@ -41,7 +42,10 @@ export async function telaNovo(el) {
         <select name="terceiro"><option value="">—</option>${equipes.filter((e) => e.tipo === 'terceiro' && e.ativo).map((e) => `<option value="${e.id}">${esc(e.nome)}</option>`).join('')}</select>
       </label>
       <label class="largo">Observação<input name="observacao"></label>
-      <div class="largo anexos-aviso">Fotos e vídeos: o envio para o Google Drive entra na próxima atualização.</div>
+      <label class="largo">Fotos e vídeos <span class="suave">(vão para o Google Drive; fotos são reduzidas automaticamente)</span>
+        <input name="arquivos" type="file" accept="image/*,video/*" multiple>
+      </label>
+      <p id="n-progresso" class="largo suave"></p>
       <div id="n-alertas" class="largo"></div>
       <div class="largo modal-acoes">
         <a href="#/abertos" class="btn">Cancelar</a>
@@ -138,9 +142,20 @@ export async function telaNovo(el) {
         terceiro_id: f.terceiro.value ? Number(f.terceiro.value) : null,
         observacao: f.observacao.value.trim() || null,
         reincidente: historico.some((c) => c.local_id === local.id && f.categoria.value && c.categoria === categorias.find((k) => String(k.id) === f.categoria.value)?.nome),
-      }).select('codigo').single();
+      }).select('id,codigo').single();
       if (error) throw error;
       limparCache('chamados');
+      if (f.arquivos.files.length) {
+        const emp = emps.find((e) => e.id === empId);
+        try {
+          await enviarAnexos({ id: novo.id, codigo: novo.codigo, empreendimento: emp.nome, unidade: local.identificacao }, f.arquivos.files, 'abertura',
+            (t) => { el.querySelector('#n-progresso').textContent = t; });
+        } catch (e) {
+          aviso(`Atendimento ${novo.codigo} cadastrado, mas os arquivos não subiram: ${e.message}. Anexe de novo pelo painel do chamado.`, 'erro');
+          location.hash = '#/abertos';
+          return;
+        }
+      }
       aviso(`Atendimento ${novo.codigo} cadastrado`);
       location.hash = '#/abertos';
     } catch (e) {

@@ -175,3 +175,12 @@ textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--linha); bor
   .titulo-linha { flex-wrap: wrap; }
   .modal-fundo { place-items: start center; }
 }
+
+/* ---------- anexos ---------- */
+.anexos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.anexo { aspect-ratio: 1; border-radius: 8px; background: #e9edf3; display: grid; place-items: center; overflow: hidden; text-decoration: none; font-size: .8rem; text-align: center; }
+.anexo img { width: 100%; height: 100%; object-fit: cover; }
+.anexo-icone { font-size: 1.6rem; gap: 4px; padding: 6px; }
+.anexo-icone span { font-size: .7rem; color: var(--suave); word-break: break-all; max-height: 2.4em; overflow: hidden; }
+.anexo-video { font-weight: 600; color: var(--azul); }
+label.btn { display: inline-flex; align-items: center; }
