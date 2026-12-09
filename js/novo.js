@@ -4,6 +4,7 @@ import { carregarListas } from './listas.js';
 import { carregarChamados } from './historico.js';
 import { STATUS, esc, dataBR, mesAno, semAcento, aviso, limparCache } from './util.js';
 import { enviarAnexos } from './drive.js';
+import { pegarPendente, aceitarColarArrastar } from './recebido.js';
 
 export async function telaNovo(el) {
   const { emps, locais, equipes, categorias } = await carregarListas();
@@ -44,7 +45,9 @@ export async function telaNovo(el) {
       <label class="largo">Observação<input name="observacao"></label>
       <label class="largo">Fotos e vídeos <span class="suave">(vão para o Google Drive; fotos são reduzidas automaticamente)</span>
         <input name="arquivos" type="file" accept="image/*,video/*" multiple>
+        <span class="suave dica-colar">No computador: arraste as fotos para cá ou copie a imagem no WhatsApp Web e aperte Ctrl+V.</span>
       </label>
+      <div id="n-previa" class="largo anexos"></div>
       <p id="n-progresso" class="largo suave"></p>
       <div id="n-alertas" class="largo"></div>
       <div class="largo modal-acoes">
@@ -55,6 +58,20 @@ export async function telaNovo(el) {
   </section>`;
 
   const f = el.querySelector('#n-form');
+
+  // arquivos escolhidos, colados, arrastados ou vindos do "Compartilhar"
+  const juntarArquivos = (novos) => {
+    const dt = new DataTransfer();
+    [...f.arquivos.files, ...novos].forEach((a) => dt.items.add(a));
+    f.arquivos.files = dt.files;
+    previa();
+  };
+  const previa = () => {
+    el.querySelector('#n-previa').innerHTML = [...f.arquivos.files].map((a) =>
+      a.type.startsWith('image/') ? `<span class="anexo"><img src="${URL.createObjectURL(a)}" alt=""></span>` : '<span class="anexo"><span class="anexo-video">▶ vídeo</span></span>').join('');
+  };
+  f.arquivos.addEventListener('change', previa);
+  aceitarColarArrastar(f, juntarArquivos);
 
   const atualizarUnidades = () => {
     const lista = locais.filter((l) => String(l.empreendimento_id) === f.emp.value);
@@ -115,6 +132,16 @@ export async function telaNovo(el) {
     alertas();
   });
   f.descricao.addEventListener('input', () => { delete f.descricao.dataset.auto; });
+
+  const compartilhado = pegarPendente();
+  if (compartilhado) {
+    if (compartilhado.texto) {
+      const colar = el.querySelector('#n-colar');
+      colar.value = compartilhado.texto;
+      colar.dispatchEvent(new Event('input'));
+    }
+    if (compartilhado.arquivos?.length) juntarArquivos(compartilhado.arquivos);
+  }
 
   f.addEventListener('submit', async (ev) => {
     ev.preventDefault();

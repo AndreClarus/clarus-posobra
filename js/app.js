@@ -6,6 +6,7 @@ import { telaCadastros } from './cadastros.js';
 import { telaAbertos } from './abertos.js';
 import { telaNovo } from './novo.js';
 import { fecharPainel } from './chamado.js';
+import { telaRecebido } from './recebido.js';
 
 const conteudo = document.getElementById('conteudo');
 const rotas = {
@@ -14,6 +15,7 @@ const rotas = {
   cadastros: telaCadastros,
   abertos: telaAbertos,
   novo: telaNovo,
+  recebido: telaRecebido,
   agenda: emBreve('Agenda', 'A agenda por dia, semana e mês chega na etapa 3.'),
 };
 

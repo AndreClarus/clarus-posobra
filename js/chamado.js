@@ -4,6 +4,7 @@ import { carregarListas } from './listas.js';
 import { carregarChamados } from './historico.js';
 import { STATUS, CLASSIFICACAO, esc, dataBR, mesAno, aviso, limparCache, semAcento } from './util.js';
 import { driveConectado, conectarDrive, enviarAnexos, urlArquivo, linkDrive } from './drive.js';
+import { aceitarColarArrastar } from './recebido.js';
 
 const EVENTOS = {
   criado: 'Atendimento cadastrado',
@@ -82,14 +83,16 @@ export async function abrirChamado(id, aoMudar = () => {}) {
   painel.querySelector('[data-acao=ver]')?.addEventListener('click', async (ev) => {
     try { await conectarDrive(); ev.target.hidden = true; desenharAnexos(painel, anexos || []); } catch (e) { aviso(e.message, 'erro'); }
   });
-  painel.querySelector('[data-acao=anexar]').addEventListener('change', async (ev) => {
+  const subir = async (arquivos) => {
     const prog = painel.querySelector('[data-progresso]');
     try {
-      await enviarAnexos(c, ev.target.files, c.status === 'concluido' ? 'conclusao' : 'abertura', (t) => { prog.textContent = t; });
+      await enviarAnexos(c, arquivos, c.status === 'concluido' ? 'conclusao' : 'abertura', (t) => { prog.textContent = t; });
       aviso('Arquivos enviados para o Drive');
       abrirChamado(id, aoMudar);
     } catch (e) { prog.textContent = ''; aviso(e.message, 'erro'); }
-  });
+  };
+  painel.querySelector('[data-acao=anexar]').addEventListener('change', (ev) => subir(ev.target.files));
+  aceitarColarArrastar(painel, subir);
   painel.querySelector('[data-acao=concluir]')?.addEventListener('click', () => concluir(c, () => { fecharPainel(); aoMudar(); }));
 }
 
