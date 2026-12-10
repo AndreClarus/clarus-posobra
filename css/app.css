@@ -270,3 +270,12 @@ label.btn { display: inline-flex; align-items: center; }
   .agenda-mes .visita { font-size: .62rem; padding: 2px 3px; }
   .legenda-agenda { margin-left: 0; }
 }
+
+/* ---------- relatórios ---------- */
+.linha-acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.linha-acoes label { display: flex !important; align-items: center; gap: 6px; }
+.lista-simples { margin: 8px 0; padding-left: 18px; font-size: .9rem; display: grid; gap: 4px; }
+.link-botao { font: inherit; border: 0; background: none; color: var(--azul); text-decoration: underline; cursor: pointer; padding: 0; }
+.cartao h3 { font-size: .95rem; margin: 16px 0 4px; }
+.cartao .subtitulo { margin-top: 0; }
+@media (max-width: 760px) { .menu a { font-size: .7rem; padding: 8px 3px; } }
