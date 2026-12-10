@@ -296,3 +296,4 @@ label.btn { display: inline-flex; align-items: center; }
   .msg textarea { min-height: 260px; }
   .agenda-topo #ag-msg { order: 5; width: 100%; }
 }
+.msg-item:has(input:checked) small { color: #cfd6e4; }
