@@ -5,6 +5,7 @@ import { carregarChamados } from './historico.js';
 import { STATUS, CLASSIFICACAO, esc, dataBR, mesAno, aviso, limparCache, semAcento } from './util.js';
 import { driveConectado, conectarDrive, enviarAnexos, urlArquivo, linkDrive } from './drive.js';
 import { aceitarColarArrastar } from './recebido.js';
+import { abrirVisita } from './visita.js';
 
 const EVENTOS = {
   criado: 'Atendimento cadastrado',
@@ -64,7 +65,7 @@ export async function abrirChamado(id, aoMudar = () => {}) {
       ${c.data_conclusao ? `<dt>Concluído em</dt><dd>${dataBR(c.data_conclusao)}</dd>` : ''}
     </dl>
     <div class="painel-acoes">
-      ${c.status !== 'concluido' ? '<button class="btn btn-primario" data-acao="concluir">Concluir atendimento</button>' : ''}
+      ${c.status !== 'concluido' ? '<button class="btn btn-primario" data-acao="concluir">Concluir atendimento</button><button class="btn" data-acao="agendar">Agendar visita</button>' : ''}
       <a class="btn" href="#/unidade/${c.local_id}">Ficha da unidade</a>
     </div>
     <h3>Fotos e vídeos <small class="suave">${(anexos || []).length}</small></h3>
@@ -93,6 +94,7 @@ export async function abrirChamado(id, aoMudar = () => {}) {
   };
   painel.querySelector('[data-acao=anexar]').addEventListener('change', (ev) => subir(ev.target.files));
   aceitarColarArrastar(painel, subir);
+  painel.querySelector('[data-acao=agendar]')?.addEventListener('click', () => { fecharPainel(); abrirVisita({ chamado: c }, aoMudar); });
   painel.querySelector('[data-acao=concluir]')?.addEventListener('click', () => concluir(c, () => { fecharPainel(); aoMudar(); }));
 }
 

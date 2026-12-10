@@ -2,6 +2,7 @@
 import { db } from './config.js';
 import { carregarListas } from './listas.js';
 import { abrirChamado, concluir } from './chamado.js';
+import { abrirVisita } from './visita.js';
 import { buscarTudo, STATUS, esc, dataBR, semAcento, aviso, limparCache, ehCelular, ordemUnidade } from './util.js';
 
 const ORDEM = ['terceirizado', 'aguardando_cliente', 'proximo_agendar', 'agendado', 'sem_previsao'];
@@ -78,7 +79,8 @@ export async function telaAbertos(el) {
         formatter: (c) => esc(STATUS[c.getValue()]?.nome || '') },
       { title: 'Terceiro', field: 'terceiro', width: 120, editor: 'list', editorParams: { values: ['', ...terceiros.map((t) => t.nome)], autocomplete: true }, responsive: 2 },
       { title: 'Observação', field: 'observacao', minWidth: 150, editor: 'input', responsive: 2 },
-      { title: 'Visita', field: 'visita', width: 92, formatter: (c) => dataBR(c.getValue()), responsive: 3 },
+      { title: 'Visita', field: 'visita', width: 92, formatter: (c) => (c.getValue() ? dataBR(c.getValue()) : '<span class="link-celula">agendar</span>'), responsive: 3,
+        cellClick: (e, c) => { if (!c.getValue()) abrirVisita({ chamado: c.getRow().getData() }, recarregar); else location.hash = '#/agenda'; } },
       { title: '', field: 'id', width: 92, headerSort: false, hozAlign: 'center', formatter: () => '<button class="btn btn-mini">Concluir</button>',
         cellClick: (e, c) => { if (e.target.closest('button')) concluir(c.getRow().getData(), recarregar); } },
     ],
