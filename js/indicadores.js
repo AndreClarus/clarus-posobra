@@ -46,7 +46,7 @@ function barras(itens, { cor = COR, total = null, vazio = 'Sem dados no período
   return `<div class="hb">${itens.map((i) => `
     <div class="hb-linha" title="${esc(i.rotulo)}: ${num(i.valor)}${total ? ` (${pct(i.valor, total)})` : ''}">
       <span class="hb-rot">${i.marca ? `<i style="background:${i.marca}"></i>` : ''}${esc(i.rotulo)}</span>
-      <span class="hb-trilho"><span class="hb-barra" style="width:${Math.max((i.valor / max) * 100, 0.8)}%;background:${i.cor || cor}"></span></span>
+      <span class="hb-trilho"><span class="hb-barra" style="width:${i.valor ? Math.max((i.valor / max) * 100, 0.8) : 0}%;background:${i.cor || cor}"></span></span>
       <span class="hb-val">${num(i.valor)}${total ? ` <small>${pct(i.valor, total)}</small>` : ''}</span>
     </div>`).join('')}</div>`;
 }
@@ -98,7 +98,9 @@ const contar = (lista, chave) => {
   lista.forEach((c) => { const k = chave(c); if (k == null || k === '') return; (Array.isArray(k) ? k : [k]).forEach((x) => m.set(x, (m.get(x) || 0) + 1)); });
   return [...m].map(([rotulo, valor]) => ({ rotulo, valor })).sort((a, b) => b.valor - a.valor);
 };
-const topo = (itens, n) => (itens.length <= n ? itens : [...itens.slice(0, n), { rotulo: `Outros (${itens.length - n})`, valor: itens.slice(n).reduce((s, i) => s + i.valor, 0), cor: '#98a2b3' }]);
+// mostra os n maiores; o resto vira uma nota (uma barra "Outros" somada ficaria maior que todas)
+const topo = (itens, n) => (itens.length <= n ? itens : Object.assign(itens.slice(0, n), { resto: itens.length - n }));
+const nota = (itens) => (itens.resto ? `<p class="dica">E mais ${itens.resto} com menos atendimentos.</p>` : '');
 
 // ---------- tela ----------
 export async function telaIndicadores(el) {
@@ -142,11 +144,11 @@ export async function telaIndicadores(el) {
 
   const posObra = Object.fromEntries(emps.map((e, i) => [e.nome, i]));
   const porObra = contar(concl, (c) => c.empreendimento).sort((a, b) => (posObra[a.rotulo] ?? 99) - (posObra[b.rotulo] ?? 99));
-  const porCat = topo(contar(concl, (c) => c.categoria || 'Sem categoria'), 12);
+  const porCat = contar(concl, (c) => c.categoria || 'Sem categoria');
   const porClass = contar(concl, (c) => CLASSIFICACAO[c.classificacao] || 'Sem marcação');
   const porEquipe = topo(contar(concl, (c) => (c.responsaveis ? c.responsaveis.split(' / ') : null)), 15);
   const porForn = topo(contar(concl.filter((c) => c.classificacao === 'fornecedor'), (c) => c.fornecedor || 'Sem nome'), 10);
-  const maisAntigos = abertos.filter((c) => idade(c) != null).sort((a, b) => idade(b) - idade(a)).slice(0, 8);
+  const maisAntigos = abertos.filter((c) => idade(c) != null).sort((a, b) => idade(b) - idade(a)).slice(0, 5);
 
   el.innerHTML = `
   <section class="pagina indicadores">
@@ -175,8 +177,8 @@ export async function telaIndicadores(el) {
       <div class="cartao"><h3>Concluídos por empreendimento</h3>${barras(porObra, { total: concl.length })}</div>
       <div class="cartao"><h3>Concluídos por categoria</h3>${barras(porCat, { total: concl.length })}</div>
       <div class="cartao"><h3>Classificação</h3>${barras(porClass, { total: concl.length })}
-        ${porForn.length ? `<h4>Fornecedores responsáveis</h4>${barras(porForn)}` : ''}</div>
-      <div class="cartao"><h3>Atendimentos por equipe</h3>${barras(porEquipe)}<p class="dica">Um atendimento feito por duas equipes conta para as duas.</p></div>
+        ${porForn.length ? `<h4>Fornecedores responsáveis</h4>${barras(porForn)}${nota(porForn)}` : ''}</div>
+      <div class="cartao"><h3>Atendimentos por equipe</h3>${barras(porEquipe)}${nota(porEquipe)}<p class="dica">Um atendimento feito por duas equipes conta para as duas.</p></div>
     </div>
   </section>`;
 

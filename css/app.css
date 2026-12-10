@@ -334,3 +334,4 @@ label.btn { display: inline-flex; align-items: center; }
 .ind-lista a:hover b { text-decoration: underline; }
 .ind-lista span { color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 860px) { .ind-grade { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } .kpi b { font-size: 1.4rem; } }
+.ind-grade { align-items: start; }
