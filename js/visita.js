@@ -65,6 +65,7 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
       ${visita ? '<button type="button" class="btn" data-acao="excluir">Excluir visita</button>' : '<span></span>'}
       <span>
         <button type="button" class="btn" data-acao="cancelar">Fechar</button>
+        ${visita && !['cancelada', 'concluida'].includes(visita.status) ? '<button type="button" class="btn btn-whats" data-acao="mensagem">💬 Mensagem</button>' : ''}
         ${visita && chamado.status !== 'concluido' ? '<button type="button" class="btn" data-acao="concluir">Concluir atendimento</button>' : ''}
         <button type="submit" class="btn btn-primario">Salvar</button>
       </span>
@@ -80,6 +81,11 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
     const { error } = await db.from('visitas').delete().eq('id', visita.id);
     if (error) { aviso(error.message, 'erro'); return; }
     fechar(); limparCache('chamados'); aviso('Visita excluída'); aoSalvar();
+  });
+  modal.querySelector('[data-acao=mensagem]')?.addEventListener('click', async () => {
+    fechar();
+    const { abrirMensagem } = await import('./mensagem.js');
+    abrirMensagem({ data: visita.data, visitaIds: [visita.id] });
   });
   modal.querySelector('[data-acao=concluir]')?.addEventListener('click', async () => {
     fechar();

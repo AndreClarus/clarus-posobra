@@ -2,6 +2,7 @@
 import { db } from './config.js';
 import { carregarListas } from './listas.js';
 import { abrirVisita, remarcar, STATUS_VISITA } from './visita.js';
+import { abrirMensagem } from './mensagem.js';
 import { buscarTudo, esc, semAcento, aviso, limparCache, ehCelular, ordemUnidade, STATUS } from './util.js';
 
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -55,6 +56,7 @@ export async function telaAgenda(el) {
         <button class="btn" data-nav="0">Hoje</button>
         <button class="btn" data-nav="1" aria-label="Próximo">›</button>
       </div>
+      <button class="btn btn-whats" id="ag-msg">💬 Mensagem do dia</button>
       <div class="segmentado">
         ${[['lista', 'Lista'], ['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, n]) => `<button data-modo="${k}" class="${estado.modo === k ? 'ativo' : ''}">${n}</button>`).join('')}
       </div>
@@ -201,6 +203,9 @@ export async function telaAgenda(el) {
     else if (estado.modo === 'semana' || estado.modo === 'lista') estado.data = somar(estado.data, 7 * n);
     else { const d = deIso(estado.data); estado.data = iso(new Date(d.getFullYear(), d.getMonth() + n, 1)); }
     recarregar();
+  }));
+  el.querySelector('#ag-msg').addEventListener('click', () => abrirMensagem({
+    data: estado.modo === 'dia' ? estado.data : '', equipe: estado.equipe,
   }));
   el.querySelector('#ag-obra').addEventListener('change', (ev) => { estado.obra = ev.target.value; recarregar(); });
   el.querySelector('#ag-equipe').addEventListener('change', (ev) => { estado.equipe = ev.target.value; recarregar(); });
