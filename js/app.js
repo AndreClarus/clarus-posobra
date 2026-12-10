@@ -9,6 +9,7 @@ import { fecharPainel } from './chamado.js';
 import { telaRecebido } from './recebido.js';
 import { telaAgenda } from './agenda.js';
 import { telaRelatorios } from './relatorios.js';
+import { telaIndicadores } from './indicadores.js';
 
 const conteudo = document.getElementById('conteudo');
 const rotas = {
@@ -20,6 +21,7 @@ const rotas = {
   recebido: telaRecebido,
   agenda: telaAgenda,
   relatorios: telaRelatorios,
+  indicadores: telaIndicadores,
 };
 
 function emBreve(titulo, texto) {
