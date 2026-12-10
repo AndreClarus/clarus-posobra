@@ -39,7 +39,6 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
           .map((e) => `<option value="${e.id}" ${est.equipe === String(e.id) ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select></label>
     </div>
     <div class="msg-opcoes">
-      <label class="opcao"><input type="checkbox" id="m-cliente" checked>Nome do cliente</label>
       <label class="opcao"><input type="checkbox" id="m-tel">Telefone do cliente</label>
     </div>
     <div class="msg-colunas">
@@ -104,12 +103,11 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     if (!sel.length) return `${titulo}\n\nSem visitas.`;
     const blocos = sel.map((v) => {
       const c = v.chamado;
-      const linhas = [`*${horaTxt(v)} – ${unid(c.unidade)} ${c.sigla}* (${c.empreendimento})${v.status === 'pretendida' ? ' _a confirmar_' : ''}`, c.descricao];
+      const linhas = [`*${horaTxt(v)} – ${unid(c.unidade)} ${c.sigla}*`, c.descricao];
       if (v.senha_fechadura) linhas.push(`🔑 Senha: ${v.senha_fechadura}`);
       const eq = v.equipes.map((id) => nomeEquipe[id]).filter(Boolean).join(' / ');
       if (eq && !est.equipe) linhas.push(`👷 ${eq}`);
-      if (est.cliente && c.cliente) linhas.push(`👤 ${c.cliente}${est.telefone && c.telefone ? ` – ${c.telefone}` : ''}`);
-      else if (est.telefone && c.telefone) linhas.push(`📞 ${c.telefone}`);
+      if (est.telefone && c.telefone) linhas.push(`📞 ${c.telefone}${c.cliente ? ` (${c.cliente})` : ''}`);
       if (v.observacao) linhas.push(`📝 ${v.observacao}`);
       const n = anexos.filter((a) => a.chamado_id === c.id && est.anexosMarcados.has(a.id)).length;
       if (n) linhas.push(`📎 ${n} ${n === 1 ? 'arquivo' : 'arquivos'} (${unid(c.unidade)} ${c.sigla})`);
@@ -159,7 +157,6 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
   // ---------- ações ----------
   $('#m-data').addEventListener('change', (ev) => { if (ev.target.value) { est.data = ev.target.value; carregar(); } });
   $('#m-equipe').addEventListener('change', (ev) => { est.equipe = ev.target.value; carregar(); });
-  $('#m-cliente').addEventListener('change', (ev) => { est.cliente = ev.target.checked; desenhar(); });
   $('#m-tel').addEventListener('change', (ev) => { est.telefone = ev.target.checked; desenhar(); });
   $('#m-texto').addEventListener('input', () => { est.textoEditado = true; });
 
