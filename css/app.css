@@ -511,3 +511,4 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--laranja-bor
   .ab-acoes { margin-left: 0; }
   .filtros-compactos select { max-width: none; }
 }
+#a-tabela .selo-status { font-size: .72rem; padding: 2px 8px; }
