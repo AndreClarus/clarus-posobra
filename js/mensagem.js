@@ -108,7 +108,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
       if (v.observacao) linhas.push(`📝 ${v.observacao}`);
       const n = anexos.filter((a) => a.chamado_id === c.id && est.anexosMarcados.has(a.id)).length;
       if (n) linhas.push(`📎 ${n} ${n === 1 ? 'arquivo' : 'arquivos'} (${unid(c.unidade)} ${c.sigla})`);
-      return linhas.join('\n');
+      return '\n'.repeat(v.espaco_antes || 0) + linhas.join('\n');
     });
     return `${titulo}\n\n${blocos.join('\n\n')}`;
   }
