@@ -183,7 +183,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     try { await baixarTodos(); } catch (e) { status(''); aviso(e.message, 'erro'); return; }
     const sel = visitas.filter((v) => est.marcadas.has(v.id));
     const celularOuApp = podeArquivos(arquivosDe(escolhidos()).slice(0, 1)) || ehCelular();
-    const passos = [{ id: 'cab', titulo: tituloDia(), texto: tituloDia(), files: [] },
+    const passos = [{ id: 'cab', titulo: tituloDia().replace(/\*/g, ''), texto: tituloDia(), files: [] },
       ...sel.map((v) => ({ id: v.id, titulo: `${horaTxt(v)} · ${unid(v.chamado.unidade)} ${v.chamado.sigla}`, texto: blocoVisita(v), files: arquivosDe(anexosDa(v)) }))];
     const caixa = $('.msg-colunas');
     caixa.classList.add('msg-passos-ativo');
