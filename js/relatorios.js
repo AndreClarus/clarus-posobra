@@ -22,6 +22,8 @@ function baixar(blob, nome) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
+// Pendentes de Resumo: registrados no sistema ou vindos da planilha "Em aberto" (o histórico do "Resumo pós obra" já foi relatado)
+const NAO_RELATADO = 'importado_de.is.null,importado_de.eq."Pós Obra - Em aberto.xlsx"';
 const COLS = 'id,codigo,status,empreendimento,sigla,local_id,unidade,descricao,solucao,responsaveis,data_conclusao,mes_referencia,data_ref,categoria,classificacao,fornecedor,reincidente,importado_de';
 
 // ---------- Word: Resumo (layout da rev.270) ----------
@@ -172,10 +174,10 @@ export async function telaRelatorios(el) {
   const nomeEquipe = Object.fromEntries(equipes.map((e) => [e.id, e.nome]));
   const [{ data: relatorios }, pendentes, abertos] = await Promise.all([
     db.from('relatorios').select('*').order('revisao', { ascending: false }),
-    buscarTudo('v_chamados', COLS, (q) => q.eq('status', 'concluido').is('importado_de', null).order('data_conclusao')),
+    buscarTudo('v_chamados', COLS, (q) => q.eq('status', 'concluido').or(NAO_RELATADO).order('data_conclusao')),
     buscarTudo('v_chamados', 'local_id', (q) => q.neq('status', 'concluido')),
   ]);
-  const { data: semRel } = await db.from('chamados').select('id').is('relatorio_id', null).eq('status', 'concluido').is('importado_de', null);
+  const { data: semRel } = await db.from('chamados').select('id').is('relatorio_id', null).eq('status', 'concluido').or(NAO_RELATADO);
   const idsSemRel = new Set((semRel || []).map((x) => x.id));
   const aEnviar = pendentes.filter((c) => idsSemRel.has(c.id));
   const abertosPorLocal = new Set(abertos.map((a) => a.local_id));
