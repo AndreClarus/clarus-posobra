@@ -72,6 +72,10 @@ export async function telaAbertos(el) {
   opcoes('#a-terc', [...new Set(dados.map((d) => d.terceiro).filter(Boolean))].sort());
 
   const celular = ehCelular();
+  // largura das colunas na proporção definida pelo usuário (12/12), ajustada à largura da tela
+  const PROPORCAO = [66, 88, 92, 92, 294, 128, 168, 100, 295, 94, 82, 113];
+  const TOTAL_P = PROPORCAO.reduce((a, b) => a + b, 0);
+  const largura = (p) => Math.max(48, Math.floor(((el.querySelector('#a-tabela').clientWidth || 1200) - 20) * p / TOTAL_P));
   // a tabela ocupa todo o espaço que sobra na tela
   function alturaTabela() {
     const topo = el.querySelector('#a-tabela').getBoundingClientRect().top + window.scrollY;
@@ -98,26 +102,29 @@ export async function telaAbertos(el) {
       row.getElement().style.color = st.texto;
     },
     columns: [
-      { title: 'Obra', field: 'sigla', widthGrow: 66, minWidth: 56 },
-      { title: 'Unid.', field: 'unidade', widthGrow: 88, minWidth: 56 },
-      { title: 'Cliente', field: 'cliente', widthGrow: 92, minWidth: 56, editor: 'input', responsive: 2 },
-      { title: 'Recebido', field: 'data_recebimento', widthGrow: 92, minWidth: 56, editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
-      { title: 'Ocorrência', field: 'descricao', widthGrow: 294, minWidth: 176, editor: 'textarea', formatter: 'textarea' },
-      { title: 'Categoria', field: 'categoria', widthGrow: 128, minWidth: 76, editor: 'list', editorParams: { values: categorias.map((c) => c.nome), autocomplete: true }, responsive: 3 },
-      { title: 'Status', field: 'status', widthGrow: 168, minWidth: 100, editor: 'list',
+      { title: 'Obra', field: 'sigla', width: largura(66) },
+      { title: 'Unid.', field: 'unidade', width: largura(88) },
+      { title: 'Cliente', field: 'cliente', width: largura(92), editor: 'input', responsive: 2 },
+      { title: 'Recebido', field: 'data_recebimento', width: largura(92), editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
+      { title: 'Ocorrência', field: 'descricao', width: largura(294), editor: 'textarea', formatter: 'textarea' },
+      { title: 'Categoria', field: 'categoria', width: largura(128), editor: 'list', editorParams: { values: categorias.map((c) => c.nome), autocomplete: true }, responsive: 3 },
+      { title: 'Status', field: 'status', width: largura(168), editor: 'list',
         editorParams: { values: Object.fromEntries(Object.entries(STATUS).filter(([k]) => k !== 'concluido').map(([k, v]) => [k, v.nome])) },
         formatter: (c) => seloStatus(c.getValue()) },
-      { title: 'Terceiro', field: 'terceiro', widthGrow: 100, minWidth: 60, editor: 'list', editorParams: { values: ['', ...terceiros.map((t) => t.nome)], autocomplete: true }, responsive: 2 },
-      { title: 'Observação', field: 'observacao', widthGrow: 295, minWidth: 177, editor: 'input', responsive: 2 },
-      { title: 'Visita', field: 'visita', widthGrow: 94, minWidth: 56, formatter: (c) => (c.getValue() ? dataBR(c.getValue()) : '<span class="link-celula">agendar</span>'), responsive: 3,
+      { title: 'Terceiro', field: 'terceiro', width: largura(100), editor: 'list', editorParams: { values: ['', ...terceiros.map((t) => t.nome)], autocomplete: true }, responsive: 2 },
+      { title: 'Observação', field: 'observacao', width: largura(295), editor: 'input', responsive: 2 },
+      { title: 'Visita', field: 'visita', width: largura(94), formatter: (c) => (c.getValue() ? dataBR(c.getValue()) : '<span class="link-celula">agendar</span>'), responsive: 3,
         cellClick: (e, c) => { if (!c.getValue()) abrirVisita({ chamado: c.getRow().getData() }, recarregar); else location.hash = '#/agenda'; } },
-      { title: '', field: 'id', widthGrow: 82, minWidth: 56, headerSort: false, hozAlign: 'center', formatter: () => '<button class="btn btn-mini">Concluir</button>',
+      { title: '', field: 'id', width: largura(82), headerSort: false, hozAlign: 'center', formatter: () => '<button class="btn btn-mini">Concluir</button>',
         cellClick: (e, c) => { if (e.target.closest('button')) concluir(c.getRow().getData(), recarregar); } },
-      { title: 'Código', field: 'codigo', widthGrow: 113, minWidth: 67, cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
+      { title: 'Código', field: 'codigo', width: largura(113), cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
     ],
   });
 
-  const ajustar = () => tabela.setHeight(alturaTabela());
+  const ajustar = () => {
+    tabela.setHeight(alturaTabela());
+    tabela.getColumns().forEach((c, i) => { if (PROPORCAO[i]) c.setWidth(largura(PROPORCAO[i])); });
+  };
   window.addEventListener('resize', ajustar);
   window.addEventListener('hashchange', () => window.removeEventListener('resize', ajustar), { once: true });
 
