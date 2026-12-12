@@ -59,8 +59,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
       <button type="button" class="btn" data-acao="fechar">Fechar</button>
       <span>
         <button type="button" class="btn" data-acao="copiar">Copiar texto</button>
-        ${ehCelular() ? '' : '<button type="button" class="btn" data-acao="baixar">Baixar fotos/vídeos</button>'}
-        <button type="button" class="btn" data-acao="whats">Abrir no WhatsApp</button>
+        ${ehCelular() ? '<button type="button" class="btn" data-acao="whats">Só o texto no WhatsApp</button>' : '<button type="button" class="btn" data-acao="web" title="Copia o texto, baixa as fotos/vídeos e abre o WhatsApp Web">WhatsApp Web</button>'}
         <button type="button" class="btn btn-primario" data-acao="compartilhar">Compartilhar</button>
       </span>
     </div>
@@ -99,18 +98,19 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
   function montarTexto() {
     const dt = deIso(est.data);
     const sel = visitas.filter((v) => est.marcadas.has(v.id));
-    const titulo = `*Agenda pós-obra – ${DIAS[dt.getDay()]}, ${est.data.slice(8, 10)}/${est.data.slice(5, 7)}*${est.equipe ? ` · ${nomeEquipe[est.equipe]}` : ''}`;
+    const diaNome = DIAS[dt.getDay()].charAt(0).toUpperCase() + DIAS[dt.getDay()].slice(1);
+    const titulo = `*${est.data.slice(8, 10)}/${est.data.slice(5, 7)}/${est.data.slice(0, 4)} (${diaNome})*${est.equipe ? ` – ${nomeEquipe[est.equipe]}` : ''}`;
     if (!sel.length) return `${titulo}\n\nSem visitas.`;
     const blocos = sel.map((v) => {
       const c = v.chamado;
       const linhas = [`*${horaTxt(v)} – ${`${unid(c.unidade)} ${c.sigla}`.trim()}*`, c.descricao].filter(Boolean);
-      if (v.senha_fechadura) linhas.push(`🔑 Senha: ${v.senha_fechadura}`);
+      if (v.senha_fechadura) linhas.push(`Senha: ${v.senha_fechadura}`);
       const eq = v.equipes.map((id) => nomeEquipe[id]).filter(Boolean).join(' / ');
-      if (eq && !est.equipe) linhas.push(`👷 ${eq}`);
-      if (est.telefone && c.telefone) linhas.push(`📞 ${c.telefone}${c.cliente ? ` (${c.cliente})` : ''}`);
-      if (v.observacao) linhas.push(`📝 ${v.observacao}`);
+      if (eq && !est.equipe) linhas.push(`Equipe: ${eq}`);
+      if (est.telefone && c.telefone) linhas.push(`Tel.: ${c.telefone}${c.cliente ? ` (${c.cliente})` : ''}`);
+      if (v.observacao) linhas.push(`Obs.: ${v.observacao}`);
       const n = anexos.filter((a) => doVisita(a, v) && est.anexosMarcados.has(a.id)).length;
-      if (n) linhas.push(`📎 ${n} ${n === 1 ? 'arquivo' : 'arquivos'} (${unid(c.unidade)} ${c.sigla})`);
+      if (n) linhas.push(`Arquivos: ${n} (${`${unid(c.unidade)} ${c.sigla}`.trim()})`);
       return '\n'.repeat(v.espaco_antes || 0) + linhas.join('\n');
     });
     return `${titulo}\n\n${blocos.join('\n\n')}`;
@@ -165,19 +165,24 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     catch { $('#m-texto').select(); document.execCommand('copy'); aviso('Texto copiado'); }
   };
   $('[data-acao=copiar]').addEventListener('click', copiar);
-  $('[data-acao=whats]').addEventListener('click', () => {
-    window.open(`https://wa.me/?text=${encodeURIComponent($('#m-texto').value)}`, '_blank');
+  $('[data-acao=whats]')?.addEventListener('click', () => {
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent($('#m-texto').value)}`, '_blank');
   });
-  $('[data-acao=baixar]')?.addEventListener('click', async () => {
+  // PC com WhatsApp Web: o navegador não deixa mandar arquivos direto para o site,
+  // então copiamos o texto, baixamos os arquivos e abrimos o WhatsApp Web.
+  $('[data-acao=web]')?.addEventListener('click', async () => {
     try {
       const files = await arquivosEscolhidos();
-      if (!files) return;
-      if (!files.length) { aviso('Nenhum arquivo marcado', 'erro'); return; }
+      if (files === null) return;
+      await copiar();
       for (const f of files) {
         const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
         await new Promise((r) => setTimeout(r, 400));
       }
-      aviso(`${files.length} arquivo(s) baixado(s). Arraste para a conversa do WhatsApp.`);
+      window.open('https://web.whatsapp.com/', 'whatsapp');
+      status(files.length
+        ? `Texto copiado e ${files.length} arquivo(s) baixado(s). No WhatsApp Web: abra o grupo, arraste os arquivos da pasta Downloads para a conversa e cole o texto (Ctrl+V) na legenda.`
+        : 'Texto copiado. No WhatsApp Web, abra o grupo e cole (Ctrl+V).');
     } catch (e) { status(''); aviso(e.message, 'erro'); }
   });
   $('[data-acao=compartilhar]').addEventListener('click', async () => {
@@ -189,12 +194,10 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
         // O WhatsApp usa o texto como legenda; copiamos também, para colar se ele não aparecer.
         try { await navigator.clipboard.writeText(text); } catch { /* sem permissão */ }
         await navigator.share({ text, files });
-      } else if (navigator.share) {
-        if (files.length) aviso('Este aparelho não compartilha arquivos por aqui; use "Baixar fotos/vídeos".', 'erro');
+      } else if (navigator.share && !files.length) {
         await navigator.share({ text });
       } else {
-        await copiar();
-        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+        aviso('Este computador não compartilha arquivos por aqui. Use o botão "WhatsApp Web".', 'erro');
       }
     } catch (e) {
       status('');
