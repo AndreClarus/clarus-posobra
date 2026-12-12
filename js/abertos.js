@@ -77,7 +77,7 @@ export async function telaAbertos(el) {
       { title: 'Unid.', field: 'unidade', width: 88 },
       { title: 'Cliente', field: 'cliente', width: 92, editor: 'input', responsive: 2 },
       { title: 'Recebido', field: 'data_recebimento', width: 92, editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
-      { title: 'Ocorrência', field: 'descricao', minWidth: 180, editor: 'textarea', formatter: 'textarea' },
+      { title: 'Ocorrência', field: 'descricao', minWidth: 170, editor: 'textarea', formatter: 'textarea' },
       { title: 'Categoria', field: 'categoria', width: 128, editor: 'list', editorParams: { values: categorias.map((c) => c.nome), autocomplete: true }, responsive: 3 },
       { title: 'Status', field: 'status', width: 168, editor: 'list',
         editorParams: { values: Object.fromEntries(Object.entries(STATUS).filter(([k]) => k !== 'concluido').map(([k, v]) => [k, v.nome])) },
@@ -88,7 +88,7 @@ export async function telaAbertos(el) {
         cellClick: (e, c) => { if (!c.getValue()) abrirVisita({ chamado: c.getRow().getData() }, recarregar); else location.hash = '#/agenda'; } },
       { title: '', field: 'id', width: 90, headerSort: false, hozAlign: 'center', formatter: () => '<button class="btn btn-mini">Concluir</button>',
         cellClick: (e, c) => { if (e.target.closest('button')) concluir(c.getRow().getData(), recarregar); } },
-      { title: 'Código', field: 'codigo', width: 118, cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
+      { title: 'Código', field: 'codigo', width: 128, cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
     ],
   });
 
