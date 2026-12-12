@@ -193,7 +193,8 @@ export async function telaRelatorios(el) {
       <h2 class="subtitulo">Resumo semanal (Word)</h2>
       ${aEnviar.length ? `
         <p><b>${aEnviar.length}</b> atendimento(s) concluído(s) em <b>${unidades}</b> unidade(s) ainda não enviados${aEnviar.some((c) => c.data_conclusao < semanaAtras) ? ' (inclui conclusões de antes dos últimos 7 dias que ainda não tinham ido em nenhum Resumo)' : ''}.</p>
-        <details><summary>Ver a lista</summary><ul class="lista-simples">${aEnviar.map((c) => `<li><b>${esc(nomeUnidade(c.unidade))} ${esc(c.sigla)}</b> · ${dataBR(c.data_conclusao)} · ${esc(c.descricao)}</li>`).join('')}</ul></details>
+        ${aEnviar.some((c) => !c.solucao) ? `<p class="aviso-amarelo">⚠ <b>${aEnviar.filter((c) => !c.solucao).length}</b> sem solução preenchida. Abra a lista, clique em cada um e use <b>Completar conclusão</b>.</p>` : ''}
+        <details ${aEnviar.some((c) => !c.solucao) ? 'open' : ''}><summary>Ver a lista</summary><ul class="lista-simples">${aEnviar.map((c) => `<li><button class="link-botao" data-ch="${c.id}"><b>${esc(nomeUnidade(c.unidade))} ${esc(c.sigla)}</b></button> · ${dataBR(c.data_conclusao)} · ${esc(c.descricao)}${c.solucao ? '' : ' <span class="falta">sem solução</span>'}</li>`).join('')}</ul></details>
         <div class="linha-acoes">
           <label>Revisão nº <input id="r-rev" type="number" value="${proxRev}" min="1" style="width:100px"></label>
           <button id="r-gerar" class="btn btn-primario">Gerar Resumo e marcar como enviado</button>
@@ -247,9 +248,15 @@ export async function telaRelatorios(el) {
     try { await fn(); status(''); } catch (e) { console.error(e); status(''); aviso(e.message, 'erro'); } finally { b.disabled = false; }
   });
 
+  el.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', async () => {
+    const { abrirChamado } = await import('./chamado.js');
+    abrirChamado(Number(b.dataset.ch), () => telaRelatorios(el));
+  }));
   executar('#r-gerar', async () => {
     const rev = Number(el.querySelector('#r-rev').value);
     if (relatorios?.some((r) => r.revisao === rev)) throw new Error(`A revisão ${rev} já existe.`);
+    const semSol = aEnviar.filter((c) => !c.solucao).length;
+    if (semSol && !confirm(`${semSol} atendimento(s) ainda sem solução. Gerar mesmo assim?`)) return;
     const datas = aEnviar.map((c) => c.data_conclusao).sort();
     const { data: rel, error } = await db.from('relatorios').insert({ revisao: rev, periodo_inicio: datas[0], periodo_fim: datas[datas.length - 1] }).select().single();
     if (error) throw error;

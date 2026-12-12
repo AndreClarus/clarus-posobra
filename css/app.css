@@ -335,3 +335,5 @@ label.btn { display: inline-flex; align-items: center; }
 .ind-lista span { color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 860px) { .ind-grade { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } .kpi b { font-size: 1.4rem; } }
 .ind-grade { align-items: start; }
+.aviso-amarelo { background: #fff7d6; border: 1px solid #f5d76e; border-radius: 8px; padding: 8px 12px; }
+.falta { background: #fde8e8; color: #b42318; border-radius: 6px; padding: 1px 6px; font-size: .78rem; }

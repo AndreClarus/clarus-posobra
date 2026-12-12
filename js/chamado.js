@@ -65,7 +65,8 @@ export async function abrirChamado(id, aoMudar = () => {}) {
       ${c.data_conclusao ? `<dt>Concluído em</dt><dd>${dataBR(c.data_conclusao)}</dd>` : ''}
     </dl>
     <div class="painel-acoes">
-      ${c.status !== 'concluido' ? '<button class="btn btn-primario" data-acao="concluir">Concluir atendimento</button><button class="btn" data-acao="agendar">Agendar visita</button>' : ''}
+      ${c.status !== 'concluido' ? '<button class="btn btn-primario" data-acao="concluir">Concluir atendimento</button><button class="btn" data-acao="agendar">Agendar visita</button>'
+        : `<button class="btn ${c.solucao ? '' : 'btn-primario'}" data-acao="concluir">${c.solucao ? 'Editar conclusão' : 'Completar conclusão'}</button>`}
       <a class="btn" href="#/unidade/${c.local_id}">Ficha da unidade</a>
     </div>
     <h3>Fotos e vídeos <small class="suave">${(anexos || []).length}</small></h3>
@@ -136,37 +137,47 @@ export async function concluir(c, aoConcluir) {
     .filter((s, i, a) => a.indexOf(s) === i)
     .slice(0, 5);
 
+  // edição de um atendimento já concluído: traz o que já foi preenchido
+  const editar = c.status === 'concluido';
+  let atual = { resp: [], fornecedor_id: null };
+  if (editar) {
+    const [{ data: r }, { data: ch }] = await Promise.all([
+      db.from('chamado_responsaveis').select('equipe_id').eq('chamado_id', c.id),
+      db.from('chamados').select('fornecedor_id').eq('id', c.id).single(),
+    ]);
+    atual = { resp: (r || []).map((x) => x.equipe_id), fornecedor_id: ch?.fornecedor_id };
+  }
   const hoje = new Date();
   const hojeISO = new Date(hoje.getTime() - hoje.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const modal = document.createElement('div');
   modal.className = 'modal-fundo';
   modal.innerHTML = `
   <form class="modal">
-    <h2>Concluir ${esc(c.unidade)} ${esc(c.sigla)}</h2>
+    <h2>${editar ? 'Conclusão' : 'Concluir'} ${esc(c.unidade)} ${esc(c.sigla)}</h2>
     <p class="suave">${esc(c.descricao)}</p>
     <label>Solução aplicada
-      <textarea name="solucao" rows="3" required placeholder="Ex.: Foi realizada a substituição…"></textarea>
+      <textarea name="solucao" rows="3" required placeholder="Ex.: Foi realizada a substituição…">${esc(editar ? c.solucao || '' : '')}</textarea>
     </label>
     ${sugestoes.length ? `<div class="sugestoes"><span>Soluções usadas antes em casos parecidos:</span>${sugestoes.map((s) => `<button type="button" class="chip chip-botao">${esc(s)}</button>`).join('')}</div>` : ''}
     <fieldset>
       <legend>Quem executou</legend>
       <div class="opcoes-equipe">
-        ${proprias.map((e) => `<label class="opcao"><input type="checkbox" name="resp" value="${e.id}">${esc(e.nome)}</label>`).join('')}
+        ${proprias.map((e) => `<label class="opcao"><input type="checkbox" name="resp" value="${e.id}" ${atual.resp.includes(e.id) ? 'checked' : ''}>${esc(e.nome)}</label>`).join('')}
       </div>
-      <select name="resp_terceiro"><option value="">+ Terceiro ou fornecedor (opcional)</option>${terceiros.map((e) => `<option value="${e.id}">${esc(e.nome)}</option>`).join('')}</select>
+      <select name="resp_terceiro"><option value="">+ Terceiro ou fornecedor (opcional)</option>${terceiros.map((e) => `<option value="${e.id}" ${atual.resp.includes(e.id) ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select>
     </fieldset>
     <fieldset>
       <legend>Classificação</legend>
       <div class="opcoes-clas">
-        ${['clarus', 'fornecedor', 'cortesia', 'melhoria', 'reforma'].map((k) => `<label class="opcao"><input type="radio" name="clas" value="${k}" required>${CLASSIFICACAO[k]}</label>`).join('')}
+        ${['clarus', 'fornecedor', 'cortesia', 'melhoria', 'reforma'].map((k) => `<label class="opcao"><input type="radio" name="clas" value="${k}" required ${editar && c.classificacao === k ? 'checked' : ''}>${CLASSIFICACAO[k]}</label>`).join('')}
       </div>
-      <select name="fornecedor" hidden><option value="">Qual fornecedor?</option>${terceiros.map((e) => `<option value="${e.id}">${esc(e.nome)}</option>`).join('')}</select>
+      <select name="fornecedor" ${editar && c.classificacao === 'fornecedor' ? '' : 'hidden'}><option value="">Qual fornecedor?</option>${terceiros.map((e) => `<option value="${e.id}" ${atual.fornecedor_id === e.id ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select>
     </fieldset>
-    <label>Data da conclusão<input type="date" name="data" value="${hojeISO}" required></label>
+    <label>Data da conclusão<input type="date" name="data" value="${(editar && c.data_conclusao) || hojeISO}" required></label>
     <p class="erro" hidden></p>
     <div class="modal-acoes">
       <button type="button" class="btn" data-acao="cancelar">Cancelar</button>
-      <button type="submit" class="btn btn-primario">Concluir</button>
+      <button type="submit" class="btn btn-primario">${editar ? 'Salvar' : 'Concluir'}</button>
     </div>
   </form>`;
   document.body.appendChild(modal);
@@ -200,7 +211,7 @@ export async function concluir(c, aoConcluir) {
     } else { erro.textContent = error.message; erro.hidden = false; f.querySelector('[type=submit]').disabled = false; return; }
     modal.remove();
     limparCache('chamados');
-    aviso('Atendimento concluído. Ele vai entrar no próximo Resumo semanal.');
+    aviso(editar ? 'Conclusão atualizada' : 'Atendimento concluído. Ele vai entrar no próximo Resumo semanal.');
     aoConcluir();
   });
 }
