@@ -77,7 +77,7 @@ export async function telaAbertos(el) {
       { title: 'Unid.', field: 'unidade', width: 88 },
       { title: 'Cliente', field: 'cliente', width: 92, editor: 'input', responsive: 2 },
       { title: 'Recebido', field: 'data_recebimento', width: 92, editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
-      { title: 'Ocorrência', field: 'descricao', minWidth: 200, editor: 'textarea', formatter: 'textarea' },
+      { title: 'Ocorrência', field: 'descricao', minWidth: 180, editor: 'textarea', formatter: 'textarea' },
       { title: 'Categoria', field: 'categoria', width: 128, editor: 'list', editorParams: { values: categorias.map((c) => c.nome), autocomplete: true }, responsive: 3 },
       { title: 'Status', field: 'status', width: 168, editor: 'list',
         editorParams: { values: Object.fromEntries(Object.entries(STATUS).filter(([k]) => k !== 'concluido').map(([k, v]) => [k, v.nome])) },
