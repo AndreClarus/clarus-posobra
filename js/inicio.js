@@ -73,6 +73,7 @@ export async function telaInicio(el) {
     </div>
 
     <div class="inicio-grade">
+      <div class="coluna">
       <div class="cartao">
         <div class="cartao-cab"><h2>Agenda da semana</h2><a href="#/agenda" class="ver">Ver agenda →</a></div>
         <div class="semana-tira">${dias.map((d) => {
@@ -80,6 +81,11 @@ export async function telaInicio(el) {
           return `<button class="dia-tira ${d === diaEscolhido ? 'escolhido' : ''} ${d === hojeIso ? 'hoje' : ''}" data-dia="${d}"><span>${DIAS[dt.getDay()]}</span><b>${dt.getDate()}</b><i class="${n ? 'tem' : ''}"></i></button>`;
         }).join('')}</div>
         <div id="ini-dia"></div>
+      </div>
+      <div class="cartao">
+        <div class="cartao-cab"><h2>Em aberto por situação</h2><a href="#/abertos" class="ver">Abrir lista →</a></div>
+        <div class="situacoes">${porStatus.map(([k, n]) => `<a href="#/abertos" class="situacao" style="--c:${STATUS[k].cor};--f:${STATUS[k].fundo === '#ffffff' ? '#f3f5f8' : STATUS[k].fundo};--t:${STATUS[k].texto}"><b>${n}</b><span>${STATUS[k].nome}</span></a>`).join('') || '<p class="vazio">Nenhum atendimento em aberto.</p>'}</div>
+      </div>
       </div>
 
       <div class="cartao">
@@ -90,11 +96,6 @@ export async function telaInicio(el) {
             <span class="rec-txt"><b>${esc(unid(c.unidade))} ${esc(c.sigla)} – ${esc(c.descricao)}</b><small>${esc(c.empreendimento)} · ${dataBR(c.data_conclusao || c.data_recebimento)}</small></span>
             ${seloStatus(c.status)}
           </li>`).join('')}</ul>
-      </div>
-
-      <div class="cartao">
-        <div class="cartao-cab"><h2>Em aberto por situação</h2><a href="#/abertos" class="ver">Abrir lista →</a></div>
-        <div class="situacoes">${porStatus.map(([k, n]) => `<a href="#/abertos" class="situacao" style="--c:${STATUS[k].cor};--f:${STATUS[k].fundo === '#ffffff' ? '#f3f5f8' : STATUS[k].fundo};--t:${STATUS[k].texto}"><b>${n}</b><span>${STATUS[k].nome}</span></a>`).join('') || '<p class="vazio">Nenhum atendimento em aberto.</p>'}</div>
       </div>
     </div>
   </section>`;

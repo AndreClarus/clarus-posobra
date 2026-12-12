@@ -487,3 +487,5 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--laranja-bor
   .recentes li { grid-template-columns: 38px 1fr; }
   .recentes .selo-status { display: none; }
 }
+.inicio-grade .coluna { display: grid; gap: 16px; }
+.inicio-grade .cartao { margin: 0; }
