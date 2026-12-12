@@ -620,3 +620,12 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 .filtros-compactos .legenda-item { padding: 3px 9px; font-size: .76rem; box-shadow: none; min-height: 32px; }
 .filtros-compactos input[type=search] { flex: 1 1 150px; } .filtros-compactos select { max-width: 150px; }
 #a-tabela .tabulator-group { height: 24px; border-top: 0; border-bottom: 0; }
+
+/* Em aberto: contorno escuro em volta de cada obra, como no Excel */
+#a-tabela .tabulator-row { box-shadow: inset 1px 0 0 #2b2b2b, inset 5px 0 0 var(--cor, transparent), inset -1px 0 0 #2b2b2b; }
+#a-tabela .tabulator-group + .tabulator-row,
+#a-tabela .tabulator-table > .tabulator-row:first-child { box-shadow: inset 1px 0 0 #2b2b2b, inset 5px 0 0 var(--cor, transparent), inset -1px 0 0 #2b2b2b, inset 0 1px 0 #2b2b2b; }
+#a-tabela .tabulator-row:has(+ .tabulator-group),
+#a-tabela .tabulator-row:last-child { box-shadow: inset 1px 0 0 #2b2b2b, inset 5px 0 0 var(--cor, transparent), inset -1px 0 0 #2b2b2b, inset 0 -1px 0 #2b2b2b; border-bottom: 0; }
+#a-tabela .tabulator-group + .tabulator-row:has(+ .tabulator-group),
+#a-tabela .tabulator-group + .tabulator-row:last-child { box-shadow: inset 1px 0 0 #2b2b2b, inset 5px 0 0 var(--cor, transparent), inset -1px 0 0 #2b2b2b, inset 0 1px 0 #2b2b2b, inset 0 -1px 0 #2b2b2b; }

@@ -94,7 +94,7 @@ export async function telaAbertos(el) {
     rowFormatter: (row) => {
       const st = STATUS[row.getData().status] || STATUS.sem_previsao;
       row.getElement().style.background = st.fundo;
-      row.getElement().style.boxShadow = `inset 4px 0 0 ${st.cor}`;
+      row.getElement().style.setProperty('--cor', st.cor);
       row.getElement().style.color = st.texto;
     },
     columns: [
