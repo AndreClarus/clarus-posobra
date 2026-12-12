@@ -13,9 +13,34 @@ export const STATUS_VISITA = {
 };
 export const TURNOS = ['Manhã', 'Tarde', 'Dia todo', 'Sem horário'];
 
+// Junta a cada visita o que aparece na agenda: unidade/sigla/obra e a descrição.
+// Uma visita pode ser de um atendimento (chamado_id) ou um compromisso avulso
+// (local_id ou local_texto + descricao), como na agenda do Word.
+export async function completarVisitas(visitas) {
+  const { emps, locais, equipes } = await carregarListas();
+  const empPorId = Object.fromEntries(emps.map((e) => [e.id, e]));
+  const localPorId = Object.fromEntries(locais.map((l) => [l.id, l]));
+  const ids = [...new Set(visitas.map((v) => v.chamado_id).filter(Boolean))];
+  const ch = ids.length ? (await db.from('v_chamados').select('id,codigo,status,empreendimento,sigla,unidade,local_id,descricao,cliente,telefone,terceiro').in('id', ids)).data || [] : [];
+  const porId = Object.fromEntries(ch.map((c) => [c.id, c]));
+  visitas.forEach((v) => {
+    v.equipes = (v.visita_equipes || []).map((x) => x.equipe_id);
+    const c = porId[v.chamado_id];
+    const l = localPorId[v.local_id];
+    const e = l && empPorId[l.empreendimento_id];
+    v.chamado = {
+      ...(c || { id: null, codigo: '', status: null }),
+      ...(l ? { unidade: l.identificacao, sigla: e?.sigla || '', empreendimento: e?.nome || '' } : {}),
+      ...(!l && !c ? { unidade: v.local_texto || '', sigla: '', empreendimento: '' } : {}),
+      descricao: v.descricao || c?.descricao || '',
+    };
+  });
+  return { emps, locais, equipes };
+}
+
 // Status do chamado acompanha a visita (sem mexer nos terceirizados)
-async function acompanharChamado(chamado, statusVisita) {
-  if (!chamado || chamado.status === 'concluido' || chamado.status === 'terceirizado') return;
+export async function acompanharChamado(chamado, statusVisita) {
+  if (!chamado || !chamado.id || chamado.status === 'concluido' || chamado.status === 'terceirizado') return;
   const novo = statusVisita === 'pretendida' ? 'aguardando_cliente'
     : ['confirmada', 'falta_acabamento'].includes(statusVisita) ? 'agendado' : null;
   if (novo && novo !== chamado.status) await db.from('chamados').update({ status: novo }).eq('id', chamado.id);
@@ -40,7 +65,7 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
   modal.innerHTML = `
   <form class="modal">
     <h2>${visita ? 'Visita' : 'Agendar visita'} · ${esc(chamado.unidade)} ${esc(chamado.sigla)}</h2>
-    <p class="suave">${esc(chamado.codigo)} · ${esc(chamado.descricao)}</p>
+    ${chamado.codigo ? `<p class="suave">${esc(chamado.codigo)}</p>` : '<p class="suave">Compromisso da agenda (sem atendimento)</p>'}
     <div class="form-grade">
       <label>Data<input type="date" name="data" value="${v.data || ''}" required></label>
       <label>Horário<input type="time" name="hora" value="${(v.hora || '').slice(0, 5)}"></label>
@@ -52,6 +77,7 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
       </label>
       <label>Senha da fechadura<input name="senha" value="${esc(v.senha_fechadura || '')}" autocomplete="off" placeholder="ex.: 190212#"></label>
       <label>Observação<input name="obs" value="${esc(v.observacao || '')}" placeholder="ex.: falta rejunte"></label>
+      <label class="largo">Descrição na agenda<input name="desc" value="${esc(v.descricao || chamado.descricao || '')}"></label>
     </div>
     <fieldset>
       <legend>Equipe</legend>
@@ -66,7 +92,7 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
       <span>
         <button type="button" class="btn" data-acao="cancelar">Fechar</button>
         ${visita && !['cancelada', 'concluida'].includes(visita.status) ? '<button type="button" class="btn btn-whats" data-acao="mensagem">💬 Mensagem</button>' : ''}
-        ${visita && chamado.status !== 'concluido' ? '<button type="button" class="btn" data-acao="concluir">Concluir atendimento</button>' : ''}
+        ${visita && chamado.id && chamado.status !== 'concluido' ? '<button type="button" class="btn" data-acao="concluir">Concluir atendimento</button>' : ''}
         <button type="submit" class="btn btn-primario">Salvar</button>
       </span>
     </div>
@@ -98,7 +124,9 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
     const eqs = [...f.querySelectorAll('input[name=eq]:checked')].map((i) => Number(i.value));
     if (f.terc.value) eqs.push(Number(f.terc.value));
     const reg = {
-      chamado_id: chamado.id,
+      chamado_id: chamado.id || null,
+      ...(visita ? {} : { local_id: chamado.local_id || null }),
+      descricao: f.desc.value.trim() || null,
       data: f.data.value,
       hora: f.hora.value || null,
       turno: f.hora.value ? null : f.turno.value,
@@ -116,7 +144,7 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
     fechar();
     limparCache('chamados');
     aviso(visita ? 'Visita atualizada' : 'Visita agendada');
-    if (reg.status === 'concluida' && chamado.status !== 'concluido') concluir(chamado, () => aoSalvar());
+    if (reg.status === 'concluida' && chamado.id && chamado.status !== 'concluido') concluir(chamado, () => aoSalvar());
     else aoSalvar();
   });
 }

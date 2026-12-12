@@ -78,13 +78,10 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     if (visitaIds) vs = vs.filter((v) => visitaIds.includes(v.id));
     vs.forEach((v) => { v.equipes = (v.visita_equipes || []).map((x) => x.equipe_id); });
     if (est.equipe) vs = vs.filter((v) => v.equipes.includes(Number(est.equipe)));
-    const ids = [...new Set(vs.map((v) => v.chamado_id))];
-    const [ch, an] = ids.length ? await Promise.all([
-      db.from('v_chamados').select('id,codigo,empreendimento,sigla,unidade,descricao,cliente,telefone').in('id', ids),
-      db.from('anexos').select('id,chamado_id,tipo,nome,drive_file_id,tamanho_bytes,fase').in('chamado_id', ids).is('excluido_em', null).neq('fase', 'conclusao').order('criado_em'),
-    ]) : [{ data: [] }, { data: [] }];
-    const porId = Object.fromEntries((ch.data || []).map((c) => [c.id, c]));
-    vs.forEach((v) => { v.chamado = porId[v.chamado_id]; });
+    const { completarVisitas } = await import('./visita.js');
+    await completarVisitas(vs);
+    const ids = [...new Set(vs.map((v) => v.chamado_id).filter(Boolean))];
+    const an = ids.length ? await db.from('anexos').select('id,chamado_id,tipo,nome,drive_file_id,tamanho_bytes,fase').in('chamado_id', ids).is('excluido_em', null).neq('fase', 'conclusao').order('criado_em') : { data: [] };
     visitas = vs.filter((v) => v.chamado).sort((a, b) => ordem(a).localeCompare(ordem(b)));
     anexos = (an.data || []).filter((a) => a.tipo === 'foto' || a.tipo === 'video');
     est.marcadas = new Set(visitas.map((v) => v.id));
@@ -103,7 +100,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     if (!sel.length) return `${titulo}\n\nSem visitas.`;
     const blocos = sel.map((v) => {
       const c = v.chamado;
-      const linhas = [`*${horaTxt(v)} – ${unid(c.unidade)} ${c.sigla}*`, c.descricao];
+      const linhas = [`*${horaTxt(v)} – ${`${unid(c.unidade)} ${c.sigla}`.trim()}*`, c.descricao].filter(Boolean);
       if (v.senha_fechadura) linhas.push(`🔑 Senha: ${v.senha_fechadura}`);
       const eq = v.equipes.map((id) => nomeEquipe[id]).filter(Boolean).join(' / ');
       if (eq && !est.equipe) linhas.push(`👷 ${eq}`);

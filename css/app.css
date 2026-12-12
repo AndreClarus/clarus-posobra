@@ -539,3 +539,31 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--laranja-bor
 .agenda .segmentado { margin-left: 0; }
 .agenda-mes { grid-template-rows: auto; }
 .agenda .segmentado { order: 8; } .agenda .legenda-agenda { gap: 6px; } .agenda .legenda-agenda i { width: 14px; height: 10px; }
+
+/* ---------- Agenda: modo documento (folha estilo Word) ---------- */
+.agenda-corpo.modo-doc { grid-template-columns: 1fr; }
+.modo-doc .agenda-pendentes { display: none; }
+.doc-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 860px; margin: 0 auto 10px; }
+.doc-barra .dica { font-size: .8rem; }
+.doc-folha { background: #fff; max-width: 860px; margin: 0 auto 40px; padding: 48px 56px; box-shadow: 0 2px 4px rgba(16,24,40,.06), 0 12px 32px rgba(16,24,40,.08); border-radius: 4px; font-family: Calibri, Carlito, "Segoe UI", Inter, sans-serif; font-size: 15px; line-height: 1.45; color: #000; }
+.doc-dia { border: 1px solid #000; border-top-width: 0; padding: 4px 8px 6px; }
+.doc-dia:first-child { border-top-width: 1px; }
+.doc-data { text-align: center; font-weight: 700; padding: 2px 0 4px; }
+.doc-linha { display: flex; align-items: flex-start; gap: 6px; padding: 1px 0; position: relative; }
+.doc-linha:hover { background: #fafafa; }
+.doc-texto { flex: 1; outline: none; min-height: 1.45em; border-radius: 3px; padding: 0 2px; }
+.doc-texto:focus { background: #fff8f2; box-shadow: 0 0 0 1px var(--laranja-borda); }
+.doc-linha.nova .doc-texto:empty::before { content: 'Digite: 09h00 – 1001 MVS – descrição (Equipe)'; color: #b0b6c0; }
+.st-concluida .doc-texto { color: #00a650; }
+.st-pretendida .doc-texto { color: #e08a00; }
+.st-confirmada .doc-texto, .st-falta_acabamento .doc-texto { color: #000; }
+.st-cancelada .doc-texto { color: #98a2b3; text-decoration: line-through; }
+.doc-obs { color: #00a650; white-space: nowrap; }
+.doc-ponto { width: 10px; height: 10px; border-radius: 50%; border: 0; padding: 0; margin-top: .45em; cursor: pointer; flex: none; }
+.doc-ponto.vazio { background: #e4e7ec; cursor: default; }
+.doc-mais { border: 0; background: none; color: #98a2b3; cursor: pointer; padding: 0 4px; font-size: 1rem; line-height: 1.2; opacity: 0; }
+.doc-linha:hover .doc-mais, .doc-texto:focus ~ .doc-mais { opacity: 1; }
+.doc-add { border: 0; background: none; color: #b0b6c0; font: inherit; font-size: .8rem; cursor: pointer; padding: 0 0 0 16px; opacity: 0; }
+.doc-dia:hover .doc-add { opacity: 1; }
+.doc-add:hover { color: var(--laranja-2); }
+@media (max-width: 760px) { .doc-folha { padding: 16px 10px; font-size: 14px; } .doc-mais, .doc-add { opacity: 1; } .doc-barra { flex-direction: column; align-items: stretch; } }

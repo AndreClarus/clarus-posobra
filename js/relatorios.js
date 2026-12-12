@@ -65,9 +65,8 @@ async function wordAgenda(ano, mes, nomeEquipe) {
   const de = `${ano}-${String(mes + 1).padStart(2, '0')}-01`;
   const ate = `${ano}-${String(mes + 1).padStart(2, '0')}-${new Date(ano, mes + 1, 0).getDate()}`;
   const visitas = await buscarTudo('visitas', '*, visita_equipes(equipe_id)', (q) => q.gte('data', de).lte('data', ate).neq('status', 'cancelada').order('data'));
-  const ids = [...new Set(visitas.map((v) => v.chamado_id))];
-  const ch = ids.length ? (await db.from('v_chamados').select('id,sigla,unidade,descricao').in('id', ids)).data : [];
-  const porId = Object.fromEntries(ch.map((c) => [c.id, c]));
+  const { completarVisitas } = await import('./visita.js');
+  await completarVisitas(visitas);
   const ordem = (v) => v.hora || (v.turno === 'Manhã' ? '07:00' : v.turno === 'Tarde' ? '13:00' : '23:59');
   const COR = { concluida: '00B050', pretendida: 'FFC000', confirmada: '000000', falta_acabamento: '000000' };
   const linhas = [];
@@ -78,12 +77,12 @@ async function wordAgenda(ano, mes, nomeEquipe) {
     if ((dt.getDay() === 0 || dt.getDay() === 6) && !doDia.length) continue;
     const filhos = [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `${String(d).padStart(2, '0')}/${String(mes + 1).padStart(2, '0')}/${ano} (${DIAS[dt.getDay()]})`, bold: true })] })];
     doDia.forEach((v) => {
-      const c = porId[v.chamado_id]; if (!c) return;
+      const c = v.chamado; if (!c) return;
       const cor = COR[v.status] || '000000';
       const hora = v.hora ? v.hora.slice(0, 5).replace(':', 'h') : (v.turno && v.turno !== 'Sem horário' ? v.turno : 'Sem horário');
       const eq = (v.visita_equipes || []).map((x) => nomeEquipe[x.equipe_id]).filter(Boolean).join('/');
       const runs = [
-        new TextRun({ text: `${hora} – ${nomeUnidade(c.unidade)} ${c.sigla}`, bold: true, color: cor }),
+        new TextRun({ text: `${hora} – ${c.sigla ? `${nomeUnidade(c.unidade)} ${c.sigla}` : c.unidade}`, bold: true, color: cor }),
         new TextRun({ text: ` – ${c.descricao}${v.senha_fechadura ? ` ${v.senha_fechadura}` : ''}`, color: cor }),
       ];
       if (v.status === 'falta_acabamento') {

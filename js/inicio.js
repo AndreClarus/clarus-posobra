@@ -2,7 +2,7 @@
 import { db } from './config.js';
 import { carregarListas } from './listas.js';
 import { buscarTudo, esc, dataBR, seloStatus, STATUS } from './util.js';
-import { STATUS_VISITA } from './visita.js';
+import { STATUS_VISITA, completarVisitas } from './visita.js';
 import { abrirChamado } from './chamado.js';
 import { abrirVisita } from './visita.js';
 
@@ -41,10 +41,7 @@ export async function telaInicio(el) {
     db.from('chamados').select('id', { count: 'exact', head: true }).eq('status', 'concluido').is('solucao', null).or('importado_de.is.null,importado_de.eq."Pós Obra - Em aberto.xlsx"').then((r) => r.count || 0),
   ]);
   const nomeEquipe = Object.fromEntries(equipes.map((e) => [e.id, e.nome]));
-  const ids = [...new Set(visitas.map((v) => v.chamado_id))];
-  const chVis = ids.length ? (await db.from('v_chamados').select('id,codigo,status,empreendimento,sigla,unidade,descricao').in('id', ids)).data || [] : [];
-  const porId = Object.fromEntries(chVis.map((c) => [c.id, c]));
-  visitas.forEach((v) => { v.chamado = porId[v.chamado_id]; v.equipes = (v.visita_equipes || []).map((x) => x.equipe_id); });
+  await completarVisitas(visitas);
 
   const pendVisitas = visitas.filter((v) => v.status !== 'concluida').length;
   const obrasAbertas = new Set(abertos.map((c) => c.empreendimento)).size;

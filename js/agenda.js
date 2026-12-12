@@ -1,7 +1,8 @@
 // Agenda de serviços (substitui o arquivo "Agenda – Pós Obra" do Word)
 import { db } from './config.js';
 import { carregarListas } from './listas.js';
-import { abrirVisita, remarcar, STATUS_VISITA } from './visita.js';
+import { abrirVisita, remarcar, STATUS_VISITA, completarVisitas } from './visita.js';
+import { desenharDoc } from './agendaDoc.js';
 import { abrirMensagem } from './mensagem.js';
 import { buscarTudo, esc, semAcento, aviso, limparCache, ehCelular, ordemUnidade, STATUS } from './util.js';
 
@@ -29,14 +30,12 @@ export async function telaAgenda(el) {
   let de, ate;
   if (estado.modo === 'dia') { de = ate = estado.data; }
   else if (estado.modo === 'semana') { de = inicioSemana(estado.data); ate = somar(de, 6); }
+  else if (estado.modo === 'doc') { const d = deIso(estado.data); de = iso(new Date(d.getFullYear(), d.getMonth(), 1)); ate = iso(new Date(d.getFullYear(), d.getMonth() + 1, 0)); }
   else if (estado.modo === 'mes') { const d = deIso(estado.data); de = inicioSemana(iso(new Date(d.getFullYear(), d.getMonth(), 1))); ate = somar(inicioSemana(iso(new Date(d.getFullYear(), d.getMonth() + 1, 0))), 6); }
   else { de = somar(estado.data, -1); ate = somar(estado.data, 30); }
 
   const visitas = await buscarTudo('visitas', '*, visita_equipes(equipe_id)', (q) => q.gte('data', de).lte('data', ate).order('data'));
-  const ids = [...new Set(visitas.map((v) => v.chamado_id))];
-  const chamados = ids.length ? (await db.from('v_chamados').select('id,codigo,status,empreendimento,sigla,unidade,descricao,cliente,telefone,terceiro').in('id', ids)).data : [];
-  const porId = Object.fromEntries(chamados.map((c) => [c.id, c]));
-  visitas.forEach((v) => { v.chamado = porId[v.chamado_id]; v.equipes = (v.visita_equipes || []).map((x) => x.equipe_id); });
+  await completarVisitas(visitas);
 
   const filtradas = visitas.filter((v) => v.chamado
     && (!estado.obra || v.chamado.empreendimento === estado.obra)
@@ -44,7 +43,7 @@ export async function telaAgenda(el) {
 
   const titulo = estado.modo === 'dia' ? `${DIAS_LONGOS[deIso(de).getDay()]}, ${deIso(de).getDate()} de ${MESES[deIso(de).getMonth()]}`
     : estado.modo === 'semana' ? `${deIso(de).getDate()}/${deIso(de).getMonth() + 1} a ${deIso(ate).getDate()}/${deIso(ate).getMonth() + 1}`
-    : estado.modo === 'mes' ? `${MESES[deIso(estado.data).getMonth()]} de ${deIso(estado.data).getFullYear()}`
+    : estado.modo === 'mes' || estado.modo === 'doc' ? `${MESES[deIso(estado.data).getMonth()]} de ${deIso(estado.data).getFullYear()}`
     : 'Próximos atendimentos';
 
   el.innerHTML = `
@@ -62,10 +61,10 @@ export async function telaAgenda(el) {
       <div class="legenda-agenda">${['pretendida', 'confirmada', 'falta_acabamento', 'concluida'].map((k) => `<span><i style="background:${STATUS_VISITA[k].fundo};border-left:4px solid ${STATUS_VISITA[k].cor};${STATUS_VISITA[k].nota ? `box-shadow: inset 0 -3px 0 ${STATUS_VISITA[k].nota}` : ''}"></i>${STATUS_VISITA[k].curto}</span>`).join('')}</div>
 
       <div class="segmentado">
-        ${[['lista', 'Lista'], ['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, n]) => `<button data-modo="${k}" class="${estado.modo === k ? 'ativo' : ''}">${n}</button>`).join('')}
+        ${[['lista', 'Lista'], ['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['doc', 'Documento']].map(([k, n]) => `<button data-modo="${k}" class="${estado.modo === k ? 'ativo' : ''}">${n}</button>`).join('')}
       </div>
     </div>
-    <div class="agenda-corpo">
+    <div class="agenda-corpo ${estado.modo === 'doc' ? 'modo-doc' : ''}">
       <div id="ag-grade" class="agenda-grade agenda-${estado.modo}"></div>
       <aside id="ag-pendentes" class="agenda-pendentes"></aside>
     </div>
@@ -92,7 +91,9 @@ export async function telaAgenda(el) {
   const doDia = (d) => filtradas.filter((v) => v.data === d).sort(ordemHora);
 
   // ---------- modos ----------
-  if (estado.modo === 'semana' || estado.modo === 'mes') {
+  if (estado.modo === 'doc') {
+    await desenharDoc(grade, { visitas: filtradas, de, ate, equipes, recarregar });
+  } else if (estado.modo === 'semana' || estado.modo === 'mes') {
     const dias = [];
     for (let d = de; d <= ate; d = somar(d, 1)) dias.push(d);
     const mesAtual = deIso(estado.data).getMonth();
