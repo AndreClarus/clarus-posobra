@@ -593,3 +593,14 @@ body.lateral-recolhida .recolher svg { transform: rotate(180deg); }
 body.lateral-recolhida .menu a { justify-content: center; padding: 10px; }
 body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 @media (max-width: 760px) { .recolher { display: none; } body.lateral-recolhida #app:not([hidden]) { display: block; } body.lateral-recolhida .marca-nome, body.lateral-recolhida .menu a span, body.lateral-recolhida .usuario-nome { display: initial; } }
+/* Documento: linhas em branco e escolha de atendimento */
+.doc-folha { position: relative; }
+.doc-branca { min-height: 1.45em; cursor: pointer; border-radius: 3px; outline: none; }
+.doc-branca:hover, .doc-branca:focus { background: #fff8f2; box-shadow: inset 0 0 0 1px var(--laranja-borda); }
+.doc-branca:hover::after, .doc-branca:focus::after { content: 'clique para escolher um atendimento em aberto · Delete apaga'; font-size: .72rem; color: #b0b6c0; padding-left: 16px; }
+.doc-escolha { margin: 2px 0 6px 16px; background: #fff; border: 1px solid var(--linha-forte); border-radius: 12px; box-shadow: 0 12px 30px rgba(16,24,40,.15); padding: 10px; display: grid; gap: 8px; font-family: Inter, system-ui, sans-serif; font-size: .85rem; position: relative; z-index: 5; }
+.doc-escolha input { width: 100%; }
+.doc-escolha-lista { max-height: 260px; overflow-y: auto; display: grid; gap: 2px; }
+.doc-escolha-lista button { font: inherit; text-align: left; border: 0; background: none; padding: 7px 8px; border-radius: 8px; cursor: pointer; color: var(--texto); }
+.doc-escolha-lista button:hover { background: var(--laranja-suave); }
+.doc-escolha-acoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
