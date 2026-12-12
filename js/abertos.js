@@ -12,13 +12,14 @@ export async function telaAbertos(el) {
   <section class="pagina pagina-cheia">
     <div class="ab-topo">
       <h1>Em aberto <span id="a-contador" class="contador"></span></h1>
-      <div id="a-legenda" class="legenda"></div>
+      <div id="a-resumo" class="ab-resumo"></div>
       <span class="ab-acoes">
         <button id="a-excel" class="btn btn-compacto" title="Exportar para Excel">Excel</button>
         <a href="#/novo" class="btn btn-primario btn-compacto">+ Novo</a>
       </span>
     </div>
     <div class="filtros filtros-compactos">
+      <div id="a-legenda" class="legenda"></div>
       <input id="a-busca" type="search" placeholder="Buscar unidade, cliente, problema…">
       <select id="a-obra"><option value="">Empreendimento</option></select>
       <select id="a-cat"><option value="">Categoria</option></select>
@@ -39,6 +40,25 @@ export async function telaAbertos(el) {
   const hoje = new Date().toISOString().slice(0, 10);
   visitas.forEach((v) => { if (v.data >= hoje && !proxVisita[v.chamado_id]) proxVisita[v.chamado_id] = v.data; });
   dados.forEach((d) => { d.visita = proxVisita[d.id] || null; });
+  // última visita de cada atendimento e se há visita futura confirmada
+  const ultimaVisita = {}, confirmada = new Set();
+  visitas.forEach((v) => {
+    if (!v.chamado_id) return;
+    ultimaVisita[v.chamado_id] = v.status;
+    if (v.data >= hoje && v.status === 'confirmada') confirmada.add(v.chamado_id);
+  });
+  // classificações do topo
+  const lado = (d) => (d.status === 'terceirizado' ? 'terc' : 'clarus');
+  const situacao = (d) => {
+    if (ultimaVisita[d.id] === 'falta_acabamento') return 'quase';
+    if (d.status === 'agendado' || confirmada.has(d.id)) return 'agendado';
+    return d.status === 'terceirizado' ? 'falta_terc' : 'falta_clarus';
+  };
+  const GRUPOS = [
+    [['lado', 'clarus', 'Clarus'], ['lado', 'terc', 'Terceirizados'], ['lado', '', 'Total']],
+    [['sit', 'quase', 'Quase pronto'], ['sit', 'agendado', 'Agendado'], ['sit', 'falta_clarus', 'Falta agendar Clarus'], ['sit', 'falta_terc', 'Falta agendar terceirizado']],
+  ];
+  let filtroGrupo = null; // ['lado'|'sit', valor]
 
   const terceiros = equipes.filter((e) => e.tipo === 'terceiro' && e.ativo);
   const idCategoria = Object.fromEntries(categorias.map((c) => [c.nome, c.id]));
@@ -120,7 +140,21 @@ export async function telaAbertos(el) {
     aviso('Salvo');
   });
 
+  function desenharResumo() {
+    const todos = tabela.getData();
+    const n = (tipo, val) => todos.filter((d) => !val || (tipo === 'lado' ? lado(d) : situacao(d)) === val).length;
+    el.querySelector('#a-resumo').innerHTML = GRUPOS.map((g) => `<div class="resumo-grupo">${g.map(([tipo, val, nome]) => `
+      <button class="resumo-item ${filtroGrupo && filtroGrupo[0] === tipo && filtroGrupo[1] === val ? 'ativo' : ''} ${!val ? 'total' : ''}" data-tipo="${tipo}" data-val="${val}" title="${val ? 'Clique para mostrar só estes' : 'Mostrar todos'}">
+        <span>${nome}</span><b>${n(tipo, val)}</b></button>`).join('')}</div>`).join('');
+    el.querySelectorAll('.resumo-item').forEach((b) => b.addEventListener('click', () => {
+      const { tipo, val } = b.dataset;
+      filtroGrupo = !val || (filtroGrupo && filtroGrupo[0] === tipo && filtroGrupo[1] === val) ? null : [tipo, val];
+      desenharResumo(); filtrar();
+    }));
+  }
+
   function desenharLegenda() {
+    desenharResumo();
     const qtd = {};
     tabela.getData().forEach((d) => { qtd[d.status] = (qtd[d.status] || 0) + 1; });
     el.querySelector('#a-legenda').innerHTML = ORDEM.map((k) => `
@@ -158,6 +192,7 @@ export async function telaAbertos(el) {
     const ate = el.querySelector('#a-ate').value;
     tabela.setFilter((d) => {
       if (filtroStatus && d.status !== filtroStatus) return false;
+      if (filtroGrupo && (filtroGrupo[0] === 'lado' ? lado(d) : situacao(d)) !== filtroGrupo[1]) return false;
       if (escondidos.has(d.status)) return false;
       if (obra && d.empreendimento !== obra) return false;
       if (cat && d.categoria !== cat) return false;
@@ -180,7 +215,7 @@ export async function telaAbertos(el) {
   el.querySelectorAll('.filtros select, .filtros input[type=date]').forEach((s) => s.addEventListener('change', filtrar));
   el.querySelector('#a-limpar').addEventListener('click', () => {
     el.querySelectorAll('.filtros select, .filtros input').forEach((i) => { i.value = ''; });
-    filtroStatus = ''; escondidos.clear(); desenharLegenda(); filtrar();
+    filtroStatus = ''; filtroGrupo = null; escondidos.clear(); desenharLegenda(); filtrar();
   });
   el.querySelector('#a-excel').addEventListener('click', () => exportarExcel(tabela.getData('active')));
 }

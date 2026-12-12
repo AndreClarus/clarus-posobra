@@ -604,3 +604,17 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 .doc-escolha-lista button { font: inherit; text-align: left; border: 0; background: none; padding: 7px 8px; border-radius: 8px; cursor: pointer; color: var(--texto); }
 .doc-escolha-lista button:hover { background: var(--laranja-suave); }
 .doc-escolha-acoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* Em aberto: resumo em dois grupos no topo */
+.ab-resumo { display: flex; flex-wrap: wrap; gap: 8px; }
+.resumo-grupo { display: flex; background: #fff; border: 1px solid var(--linha); border-radius: 12px; box-shadow: var(--sombra); overflow: hidden; }
+.resumo-item { font: inherit; border: 0; background: none; padding: 4px 12px; display: grid; justify-items: center; line-height: 1.15; cursor: pointer; border-right: 1px solid var(--linha); }
+.resumo-item:last-child { border-right: 0; }
+.resumo-item span { font-size: .72rem; color: var(--suave); white-space: nowrap; }
+.resumo-item b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.resumo-item:hover { background: #fafbfc; }
+.resumo-item.ativo { background: var(--laranja-suave); }
+.resumo-item.ativo span, .resumo-item.ativo b { color: var(--laranja-2); }
+.resumo-item.total { background: #f6f7f9; }
+.filtros-compactos .legenda { margin: 0; gap: 4px; flex-wrap: wrap; }
+.filtros-compactos .legenda-item { padding: 3px 9px; font-size: .76rem; box-shadow: none; min-height: 32px; }
