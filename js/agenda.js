@@ -81,7 +81,7 @@ export async function telaAgenda(el) {
     const terceiro = v.equipes.some((id) => equipes.find((e) => e.id === id)?.tipo === 'terceiro');
     return `<div class="visita v-${v.status} ${terceiro ? 'v-terceiro' : ''}" draggable="${ehCelular() ? 'false' : 'true'}" data-visita="${v.id}"
       style="--fundo:${s.fundo};--borda:${s.cor};--texto-v:${s.texto}">
-      <b>${horaTxt(v)}</b> · ${esc(c.unidade)} ${esc(c.sigla)}
+      <span class="v-topo"><b>${horaTxt(v)}</b> · ${esc(c.unidade)} ${esc(c.sigla)}</span>
       ${compacto ? '' : `<span class="v-desc">${esc(c.descricao)}</span>`}
       ${v.senha_fechadura && !compacto ? `<span class="v-senha">🔑 ${esc(v.senha_fechadura)}</span>` : ''}
       ${eq ? `<span class="v-eq">(${esc(eq)}${v.observacao && v.status === 'falta_acabamento' ? ` · <em>${esc(v.observacao)}</em>` : ''})</span>` : (v.observacao && !compacto ? `<span class="v-eq"><em>${esc(v.observacao)}</em></span>` : '')}
@@ -96,6 +96,12 @@ export async function telaAgenda(el) {
   } else if (estado.modo === 'semana' || estado.modo === 'mes') {
     const dias = [];
     for (let d = de; d <= ate; d = somar(d, 1)) dias.push(d);
+    // semana: só segunda a sexta (sábado/domingo aparecem apenas se tiverem visita)
+    if (estado.modo === 'semana') {
+      const uteis = dias.filter((d) => { const w = deIso(d).getDay(); return (w !== 0 && w !== 6) || doDia(d).length; });
+      dias.splice(0, dias.length, ...uteis);
+      grade.style.gridTemplateColumns = `repeat(${dias.length}, minmax(0, 1fr))`;
+    } else grade.style.gridTemplateColumns = '';
     const mesAtual = deIso(estado.data).getMonth();
     grade.innerHTML = (estado.modo === 'mes' ? DIAS.slice(1).concat(DIAS[0]).map((n) => `<div class="cab-dia">${n}</div>`).join('') : '') +
       dias.map((d) => {
