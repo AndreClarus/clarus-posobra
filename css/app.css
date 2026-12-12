@@ -619,4 +619,4 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 .filtros-compactos .legenda { margin: 0; gap: 4px; flex-wrap: wrap; }
 .filtros-compactos .legenda-item { padding: 3px 9px; font-size: .76rem; box-shadow: none; min-height: 32px; }
 .filtros-compactos input[type=search] { flex: 1 1 150px; } .filtros-compactos select { max-width: 150px; }
-#a-tabela .tabulator-group { height: 34px; border-top: 0; border-bottom: 0; }
+#a-tabela .tabulator-group { height: 24px; border-top: 0; border-bottom: 0; }
