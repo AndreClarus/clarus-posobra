@@ -622,10 +622,14 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 #a-tabela .tabulator-group { height: 24px; border-top: 0; border-bottom: 0; }
 
 /* Em aberto: contorno escuro em volta de cada obra, como no Excel */
-#a-tabela .tabulator-row { box-shadow: inset 1px 0 0 #2b2b2b, inset 5px 0 0 var(--cor, transparent), inset -1px 0 0 #2b2b2b; }
+#a-tabela .tabulator-row { box-shadow: inset 1px 0 0 #6b7280, inset 5px 0 0 var(--cor, transparent), inset -1px 0 0 #6b7280; }
 #a-tabela .tabulator-group + .tabulator-row,
-#a-tabela .tabulator-table > .tabulator-row:first-child { box-shadow: inset 1px 0 0 #2b2b2b, inset 5px 0 0 var(--cor, transparent), inset -1px 0 0 #2b2b2b, inset 0 1px 0 #2b2b2b; }
+#a-tabela .tabulator-table > .tabulator-row:first-child { box-shadow: inset 1px 0 0 #6b7280, inset 5px 0 0 var(--cor, transparent), inset -1px 0 0 #6b7280, inset 0 1px 0 #6b7280; }
 #a-tabela .tabulator-row:has(+ .tabulator-group),
-#a-tabela .tabulator-row:last-child { box-shadow: inset 1px 0 0 #2b2b2b, inset 5px 0 0 var(--cor, transparent), inset -1px 0 0 #2b2b2b, inset 0 -1px 0 #2b2b2b; border-bottom: 0; }
+#a-tabela .tabulator-row:last-child { box-shadow: inset 1px 0 0 #6b7280, inset 5px 0 0 var(--cor, transparent), inset -1px 0 0 #6b7280, inset 0 -1px 0 #6b7280; border-bottom: 0; }
 #a-tabela .tabulator-group + .tabulator-row:has(+ .tabulator-group),
-#a-tabela .tabulator-group + .tabulator-row:last-child { box-shadow: inset 1px 0 0 #2b2b2b, inset 5px 0 0 var(--cor, transparent), inset -1px 0 0 #2b2b2b, inset 0 1px 0 #2b2b2b, inset 0 -1px 0 #2b2b2b; }
+#a-tabela .tabulator-group + .tabulator-row:last-child { box-shadow: inset 1px 0 0 #6b7280, inset 5px 0 0 var(--cor, transparent), inset -1px 0 0 #6b7280, inset 0 1px 0 #6b7280, inset 0 -1px 0 #6b7280; }
+
+/* cantos arredondados no contorno de cada obra */
+#a-tabela .tabulator-group + .tabulator-row, #a-tabela .tabulator-table > .tabulator-row:first-child { border-top-left-radius: 8px; border-top-right-radius: 8px; }
+#a-tabela .tabulator-row:has(+ .tabulator-group), #a-tabela .tabulator-row:last-child { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
