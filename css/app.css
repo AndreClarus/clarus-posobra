@@ -647,3 +647,4 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 /* Em aberto: sem as setinhas de ordenação nos títulos (só aparece na coluna que estiver ordenada) */
 #a-tabela .tabulator-col[aria-sort="none"] .tabulator-col-sorter { display: none; }
 #a-tabela .tabulator-col.tabulator-sortable .tabulator-col-title { padding-right: 0; }
+#a-tabela .link-celula { color: inherit; }

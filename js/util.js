@@ -7,7 +7,7 @@ export const STATUS = {
   proximo_agendar:    { nome: 'Próximo a agendar',       cor: '#f08c2e', fundo: '#fff1e2', texto: '#8a4510', excel: '#ffc000', excelTexto: '#000000' },
   aguardando_cliente: { nome: 'Aguardando cliente',      cor: '#e6c700', fundo: '#fff59a', texto: '#5a4800', excel: '#ffff00', excelTexto: '#000000' },
   agendado:           { nome: 'Agendado / em andamento', cor: '#3fb4ea', fundo: '#e7f5fc', texto: '#0b5a80', excel: '#00b0f0', excelTexto: '#000000' },
-  terceirizado:       { nome: 'Terceirizado',            cor: '#2a4fa8', fundo: '#d3ddf4', texto: '#172f6e', excel: '#0070c0', excelTexto: '#ffffff' },
+  terceirizado:       { nome: 'Terceirizado',            cor: '#0a4f8f', fundo: '#0b72c4', texto: '#ffffff', excel: '#0070c0', excelTexto: '#ffffff' },
   concluido:          { nome: 'Concluído',               cor: '#2fa864', fundo: '#e7f6ed', texto: '#17663a', excel: '#00b050', excelTexto: '#ffffff' },
 };
 // selo arredondado com bolinha de cor
