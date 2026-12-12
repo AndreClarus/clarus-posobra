@@ -13,13 +13,11 @@ export async function telaAbertos(el) {
     <div class="ab-topo">
       <h1>Em aberto <span id="a-contador" class="contador"></span></h1>
       <div id="a-resumo" class="ab-resumo"></div>
+      <div id="a-legenda" class="legenda legenda-2linhas"></div>
       <span class="ab-acoes">
         <button id="a-excel" class="btn btn-compacto" title="Exportar para Excel">Excel</button>
         <a href="#/novo" class="btn btn-primario btn-compacto">+ Novo</a>
       </span>
-    </div>
-    <div class="filtros filtros-compactos">
-      <div id="a-legenda" class="legenda"></div>
     </div>
     <div id="a-tabela" class="tabela" title=""></div>
   </section>`;

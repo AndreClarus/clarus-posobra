@@ -636,3 +636,8 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 
 /* espaço entre obras sem nenhum traço */
 #a-tabela .tabulator-row.tabulator-group { box-shadow: none !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; }
+
+/* Em aberto: cores de status no topo, em 2 linhas */
+.ab-topo .legenda-2linhas { display: grid; grid-template-columns: repeat(3, auto); gap: 4px; margin: 0; }
+.ab-topo .legenda-2linhas .legenda-item { padding: 2px 9px; font-size: .74rem; min-height: 0; justify-content: flex-start; }
+@media (max-width: 760px) { .ab-topo .legenda-2linhas { grid-template-columns: repeat(2, auto); } }
