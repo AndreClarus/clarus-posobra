@@ -644,3 +644,6 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 .ab-topo { flex-wrap: nowrap; } .ab-topo .ab-acoes { flex-direction: column; gap: 4px; } .ab-topo .ab-acoes .btn-compacto { min-height: 26px; padding: 2px 12px; justify-content: center; } @media (max-width: 1100px) { .ab-topo { flex-wrap: wrap; } }
 .ab-topo { flex-wrap: wrap; } .ab-resumo { flex-wrap: nowrap; } .ab-topo .legenda-2linhas .legenda-item { white-space: nowrap; } .ab-topo .ab-acoes { margin-left: auto; }
 .ab-topo .ab-acoes { display: grid; grid-template-columns: auto auto; } .ab-topo .ab-acoes .btn-primario { grid-column: 1 / -1; }
+/* Em aberto: sem as setinhas de ordenação nos títulos (só aparece na coluna que estiver ordenada) */
+#a-tabela .tabulator-col[aria-sort="none"] .tabulator-col-sorter { display: none; }
+#a-tabela .tabulator-col.tabulator-sortable .tabulator-col-title { padding-right: 0; }
