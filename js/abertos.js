@@ -99,7 +99,7 @@ export async function telaAbertos(el) {
     columns: [
       { title: 'Obra', field: 'sigla', width: largura(PROPORCAO[0]), hozAlign: 'center', headerHozAlign: 'center' },
       { title: 'Unid.', field: 'unidade', width: largura(PROPORCAO[1]), hozAlign: 'center', headerHozAlign: 'center' },
-      { title: 'Cliente', field: 'cliente', width: largura(PROPORCAO[2]), editor: 'input', responsive: 2 },
+      { title: 'Cliente', field: 'cliente', width: largura(PROPORCAO[2]), hozAlign: 'center', headerHozAlign: 'center', editor: 'input', responsive: 2 },
       { title: 'Data', field: 'data_recebimento', width: largura(PROPORCAO[3]), editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
       { title: 'Ocorrência', field: 'descricao', width: largura(PROPORCAO[4]), editor: 'textarea', formatter: 'textarea' },
       { title: 'Visita', field: 'visita', width: largura(PROPORCAO[5]), formatter: (c) => (c.getValue() ? dataBR(c.getValue()) : '<span class="link-celula">agendar</span>'), responsive: 3,
