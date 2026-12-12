@@ -76,8 +76,15 @@ document.getElementById('recolher').addEventListener('click', () => {
 });
 document.getElementById('abrir-menu').addEventListener('click', () => document.body.classList.toggle('menu-aberto'));
 document.getElementById('lateral-fundo').addEventListener('click', () => document.body.classList.remove('menu-aberto'));
+// O Supabase avisa "SIGNED_IN" de novo quando a aba volta a ficar visível (minimizar/restaurar).
+// Só redesenha a tela quando o estado de login muda de fato, para não fechar janelas abertas.
+let logado = null;
 db.auth.onAuthStateChange((evento, sessao) => {
-  if (evento === 'INITIAL_SESSION' || evento === 'SIGNED_IN' || evento === 'SIGNED_OUT') mostrar(!!sessao);
+  if (evento !== 'INITIAL_SESSION' && evento !== 'SIGNED_IN' && evento !== 'SIGNED_OUT') return;
+  const agora = !!sessao;
+  if (agora === logado) return;
+  logado = agora;
+  mostrar(agora);
 });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
