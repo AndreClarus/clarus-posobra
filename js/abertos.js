@@ -66,6 +66,11 @@ export async function telaAbertos(el) {
     height: alturaTabela(),
     responsiveLayout: celular ? 'collapse' : false,
     placeholder: 'Nenhum atendimento em aberto',
+    // linha em branco entre uma obra e outra, como na planilha
+    groupBy: 'empreendimento',
+    groupHeader: () => '',
+    groupToggleElement: false,
+    groupStartOpen: true,
     rowFormatter: (row) => {
       const st = STATUS[row.getData().status] || STATUS.sem_previsao;
       row.getElement().style.background = st.fundo;

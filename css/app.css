@@ -512,3 +512,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--laranja-bor
   .filtros-compactos select { max-width: none; }
 }
 #a-tabela .selo-status { font-size: .72rem; padding: 2px 8px; }
+#a-tabela .tabulator-group { min-height: 0; height: 14px; padding: 0; background: var(--fundo); border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); cursor: default; }
+#a-tabela .tabulator-group .tabulator-arrow, #a-tabela .tabulator-group span { display: none; }
+#a-tabela .tabulator-group.tabulator-group-visible:first-child { display: none; }
