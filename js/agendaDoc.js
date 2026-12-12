@@ -64,6 +64,7 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
     const eq = v.equipes.map((id) => nomeEquipe[id]).filter(Boolean).join('/');
     const s = STATUS_VISITA[v.status] || STATUS_VISITA.confirmada;
     return `<div class="doc-linha st-${v.status}" data-id="${v.id}">
+      <span class="doc-alca" draggable="true" title="Arraste para mover">⠿</span>
       <button class="doc-ponto" title="${s.curto} – clique para mudar" style="background:${s.cor}"></button>
       <div class="doc-texto" contenteditable="true" spellcheck="false"><b>${esc(horaTexto(v))} – ${esc(localTexto(v))}</b> – ${esc(v.chamado.descricao)}${v.senha_fechadura ? ` ${esc(v.senha_fechadura)}` : ''}${eq ? ` (${esc(eq)})` : ''}</div>
       ${v.observacao ? `<span class="doc-obs">(${esc(v.observacao)})</span>` : ''}
@@ -71,7 +72,7 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
     </div>`;
   };
 
-  const BRANCA = '<div class="doc-linha doc-branca" tabindex="0" title="Linha em branco – clique para escolher um atendimento em aberto"></div>';
+  const BRANCA = '<div class="doc-linha doc-branca" tabindex="0" title="Linha em branco – clique para escolher um atendimento em aberto"><span class="doc-alca" draggable="true" title="Arraste para mover">⠿</span></div>';
   const dias = [];
   for (let d = deIso(de); iso(d) <= ate; d.setDate(d.getDate() + 1)) {
     const k = iso(d); const fds = d.getDay() === 0 || d.getDay() === 6;
@@ -81,7 +82,7 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
 
   caixa.innerHTML = `
     <div class="doc-barra">
-      <span class="dica">Clique numa linha e digite como no Word: <b>09h00 – 1001 MVS – descrição 1234# (Maza/Ramon)</b>. Enter cria uma linha nova (se ficar vazia, vira linha em branco). Clique numa linha em branco para escolher um atendimento em aberto; Delete apaga a linha em branco. A bolinha muda a situação.</span>
+      <span class="dica">Clique numa linha e digite como no Word: <b>09h00 – 1001 MVS – descrição 1234# (Maza/Ramon)</b>. Enter cria uma linha nova (se ficar vazia, vira linha em branco). Clique numa linha em branco para escolher um atendimento em aberto; Delete apaga a linha em branco. A bolinha muda a situação. Arraste pela alça ⠿ (à esquerda) para mudar a ordem ou o dia.</span>
       <button class="btn btn-compacto" id="doc-word">Baixar Word</button>
     </div>
     <div class="doc-folha" id="doc-folha">
@@ -215,7 +216,7 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
   // ---------- linha em branco: escolher atendimento em aberto ----------
   function fecharEscolha() { document.querySelector('.doc-escolha')?.remove(); }
   function ligarBranca(b) {
-    b.addEventListener('click', () => abrirEscolha(b));
+    b.addEventListener('click', (ev) => { if (!ev.target.closest('.doc-alca')) abrirEscolha(b); });
     b.addEventListener('keydown', (ev) => {
       if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); const dia = b.closest('.doc-dia'); fecharEscolha(); b.remove(); salvarDia(dia); }
       else if (ev.key === 'Enter') { ev.preventDefault(); abrirEscolha(b); }
@@ -311,6 +312,55 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
   }
   caixa.querySelectorAll('.doc-linha:not(.doc-branca)').forEach(ligar);
   caixa.querySelectorAll('.doc-branca').forEach(ligarBranca);
+
+  // ---------- arrastar linhas (dentro do dia e para outro dia) ----------
+  let arrastando = null;
+  const limparMarcas = () => caixa.querySelectorAll('.cai-antes, .cai-depois, .cai-fim').forEach((x) => x.classList.remove('cai-antes', 'cai-depois', 'cai-fim'));
+  caixa.addEventListener('dragstart', (ev) => {
+    const alca = ev.target.closest?.('.doc-alca'); if (!alca) return;
+    arrastando = alca.closest('.doc-linha');
+    fecharEscolha();
+    ev.dataTransfer.effectAllowed = 'move';
+    ev.dataTransfer.setData('text/plain', arrastando.dataset.id || 'branca');
+    try { ev.dataTransfer.setDragImage(arrastando, 20, 10); } catch { /* navegador sem suporte */ }
+    setTimeout(() => arrastando?.classList.add('arrastando'));
+  });
+  caixa.addEventListener('dragend', () => { arrastando?.classList.remove('arrastando'); arrastando = null; limparMarcas(); });
+  const alvo = (ev) => {
+    const dia = ev.target.closest?.('.doc-dia'); if (!dia) return null;
+    const linha = ev.target.closest('.doc-linha');
+    if (linha && linha !== arrastando) {
+      const r = linha.getBoundingClientRect();
+      return { dia, linha, antes: ev.clientY < r.top + r.height / 2 };
+    }
+    return { dia, linha: null };
+  };
+  caixa.addEventListener('dragover', (ev) => {
+    if (!arrastando) return;
+    const a = alvo(ev); if (!a) return;
+    ev.preventDefault(); ev.dataTransfer.dropEffect = 'move';
+    limparMarcas();
+    if (a.linha) a.linha.classList.add(a.antes ? 'cai-antes' : 'cai-depois'); else if (!ev.target.closest('.doc-linha')) a.dia.classList.add('cai-fim');
+  });
+  caixa.addEventListener('drop', async (ev) => {
+    if (!arrastando) return;
+    const a = alvo(ev); if (!a) return;
+    ev.preventDefault(); limparMarcas();
+    const linha = arrastando; arrastando = null; linha.classList.remove('arrastando');
+    const origem = linha.closest('.doc-dia');
+    if (a.linha) a.linha[a.antes ? 'before' : 'after'](linha); else if (!ev.target.closest('.doc-linha')) a.dia.querySelector('.doc-add').before(linha); else return;
+    const destino = linha.closest('.doc-dia');
+    const id = Number(linha.dataset.id);
+    if (id && origem !== destino) {
+      const v = visitas.find((x) => x.id === id);
+      const { error } = await db.from('visitas').update({ data: destino.dataset.dia }).eq('id', id);
+      if (error) { aviso(`Não moveu: ${error.message}`, 'erro'); recarregar(); return; }
+      if (v) v.data = destino.dataset.dia;
+      aviso(`Movida para ${destino.querySelector('.doc-data').textContent}`);
+    }
+    await salvarDia(destino);
+    if (origem !== destino) await salvarDia(origem);
+  });
   if (!window.__docEscolha) { window.__docEscolha = true; document.addEventListener('mousedown', (ev) => { if (!ev.target.closest('.doc-escolha, .doc-branca')) document.querySelector('.doc-escolha')?.remove(); }); }
   caixa.querySelectorAll('.doc-add').forEach((b) => b.addEventListener('click', () => novaLinha(b.closest('.doc-dia')).querySelector('.doc-texto').focus()));
   caixa.querySelector('#doc-word').addEventListener('click', async (ev) => {

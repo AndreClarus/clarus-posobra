@@ -82,7 +82,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     await completarVisitas(vs);
     const ids = [...new Set(vs.map((v) => v.chamado_id).filter(Boolean))];
     const an = ids.length ? await db.from('anexos').select('id,chamado_id,tipo,nome,drive_file_id,tamanho_bytes,fase').in('chamado_id', ids).is('excluido_em', null).neq('fase', 'conclusao').order('criado_em') : { data: [] };
-    visitas = vs.filter((v) => v.chamado).sort((a, b) => ordem(a).localeCompare(ordem(b)));
+    visitas = vs.filter((v) => v.chamado).sort((a, b) => (a.ordem ?? 9999) - (b.ordem ?? 9999) || ordem(a).localeCompare(ordem(b)));
     anexos = (an.data || []).filter((a) => a.tipo === 'foto' || a.tipo === 'video');
     est.marcadas = new Set(visitas.map((v) => v.id));
     // fotos marcadas por padrão; vídeos só se forem pequenos

@@ -648,3 +648,14 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 #a-tabela .tabulator-col[aria-sort="none"] .tabulator-col-sorter { display: none; }
 #a-tabela .tabulator-col.tabulator-sortable .tabulator-col-title { padding-right: 0; }
 #a-tabela .link-celula { color: inherit; }
+
+/* Documento: arrastar linhas */
+.doc-alca { cursor: grab; color: #c4c9d2; font-size: .95rem; line-height: 1.45; padding: 0 2px; user-select: none; opacity: 0; flex: none; width: 12px; }
+.doc-linha:hover .doc-alca { opacity: 1; }
+.doc-alca:active { cursor: grabbing; }
+.doc-branca { display: flex; }
+.doc-linha.arrastando { opacity: .35; }
+.doc-linha.cai-antes { box-shadow: inset 0 2px 0 var(--laranja); }
+.doc-linha.cai-depois { box-shadow: inset 0 -2px 0 var(--laranja); }
+.doc-dia.cai-fim .doc-add { opacity: 1; color: var(--laranja-2); box-shadow: inset 0 2px 0 var(--laranja); }
+@media (hover: none) { .doc-alca { opacity: 1; } }
