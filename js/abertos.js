@@ -60,7 +60,7 @@ export async function telaAbertos(el) {
 
   const celular = ehCelular();
   // largura das colunas na proporção definida pelo usuário (12/12), ajustada à largura da tela
-  const PROPORCAO = [60, 110, 95, 95, 470, 130, 170, 100, 230, 95, 85, 115];
+  const PROPORCAO = [60, 120, 95, 105, 450, 130, 170, 100, 190, 95, 85, 125];
   const TOTAL_P = PROPORCAO.reduce((a, b) => a + b, 0);
   const largura = (p) => Math.max(44, Math.floor(((el.querySelector('#a-tabela').clientWidth || 1200) - 24) * p / TOTAL_P));
   // a tabela ocupa todo o espaço que sobra na tela
@@ -90,21 +90,21 @@ export async function telaAbertos(el) {
     },
     columns: [
       { title: 'Obra', field: 'sigla', width: largura(60), hozAlign: 'center', headerHozAlign: 'center' },
-      { title: 'Unid.', field: 'unidade', width: largura(110), hozAlign: 'center', headerHozAlign: 'center' },
+      { title: 'Unid.', field: 'unidade', width: largura(120), hozAlign: 'center', headerHozAlign: 'center' },
       { title: 'Cliente', field: 'cliente', width: largura(95), editor: 'input', responsive: 2 },
-      { title: 'Recebido', field: 'data_recebimento', width: largura(95), editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
-      { title: 'Ocorrência', field: 'descricao', width: largura(470), editor: 'textarea', formatter: 'textarea' },
+      { title: 'Recebido', field: 'data_recebimento', width: largura(105), editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
+      { title: 'Ocorrência', field: 'descricao', width: largura(450), editor: 'textarea', formatter: 'textarea' },
       { title: 'Categoria', field: 'categoria', width: largura(130), editor: 'list', editorParams: { values: categorias.map((c) => c.nome), autocomplete: true }, responsive: 3 },
       { title: 'Status', field: 'status', width: largura(170), editor: 'list',
         editorParams: { values: Object.fromEntries(Object.entries(STATUS).filter(([k]) => k !== 'concluido').map(([k, v]) => [k, v.nome])) },
         formatter: (c) => seloStatus(c.getValue()) },
       { title: 'Terceiro', field: 'terceiro', width: largura(100), editor: 'list', editorParams: { values: ['', ...terceiros.map((t) => t.nome)], autocomplete: true }, responsive: 2 },
-      { title: 'Observação', field: 'observacao', width: largura(230), editor: 'input', responsive: 2 },
+      { title: 'Observação', field: 'observacao', width: largura(190), editor: 'input', responsive: 2 },
       { title: 'Visita', field: 'visita', width: largura(95), formatter: (c) => (c.getValue() ? dataBR(c.getValue()) : '<span class="link-celula">agendar</span>'), responsive: 3,
         cellClick: (e, c) => { if (!c.getValue()) abrirVisita({ chamado: c.getRow().getData() }, recarregar); else location.hash = '#/agenda'; } },
       { title: '', field: 'id', width: largura(85), headerSort: false, hozAlign: 'center', formatter: () => '<button class="btn btn-mini">Concluir</button>',
         cellClick: (e, c) => { if (e.target.closest('button')) concluir(c.getRow().getData(), recarregar); } },
-      { title: 'Código', field: 'codigo', width: largura(115), cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
+      { title: 'Código', field: 'codigo', width: largura(125), cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
     ],
   });
 
