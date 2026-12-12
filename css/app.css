@@ -538,3 +538,4 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--laranja-bor
 }
 .agenda .segmentado { margin-left: 0; }
 .agenda-mes { grid-template-rows: auto; }
+.agenda .segmentado { order: 8; } .agenda .legenda-agenda { gap: 6px; } .agenda .legenda-agenda i { width: 14px; height: 10px; }
