@@ -67,6 +67,13 @@ document.getElementById('sair').addEventListener('click', async () => {
 });
 
 window.addEventListener('hashchange', navegar);
+// menu lateral recolhido (fica lembrado neste navegador)
+try { if (localStorage.getItem('menuRecolhido') === '1') document.body.classList.add('lateral-recolhida'); } catch { /* sem armazenamento */ }
+document.getElementById('recolher').addEventListener('click', () => {
+  const r = document.body.classList.toggle('lateral-recolhida');
+  try { localStorage.setItem('menuRecolhido', r ? '1' : '0'); } catch { /* sem armazenamento */ }
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+});
 document.getElementById('abrir-menu').addEventListener('click', () => document.body.classList.toggle('menu-aberto'));
 document.getElementById('lateral-fundo').addEventListener('click', () => document.body.classList.remove('menu-aberto'));
 db.auth.onAuthStateChange((evento, sessao) => {
