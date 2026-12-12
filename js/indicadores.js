@@ -4,7 +4,7 @@ import { buscarTudo, esc, STATUS, CLASSIFICACAO } from './util.js';
 import { abrirChamado } from './chamado.js';
 
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-const COR = '#257de0';
+const COR = '#f2793a';
 const num = (n) => Number(n).toLocaleString('pt-BR');
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '–');
 const dias = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000);
@@ -135,7 +135,7 @@ export async function telaIndicadores(el) {
   const mesesComDado = serie.filter((s) => s.valor).length || 1;
 
   const porStatus = Object.entries(STATUS).filter(([k]) => k !== 'concluido')
-    .map(([k, s]) => ({ rotulo: s.nome, valor: abertos.filter((c) => c.status === k).length, cor: s.cor === '#ffffff' ? '#d0d5dd' : s.cor }))
+    .map(([k, s]) => ({ rotulo: s.nome, valor: abertos.filter((c) => c.status === k).length, cor: s.cor }))
     .filter((i) => i.valor);
   const faixas = [['Até 7 dias', 0, 7], ['8 a 30 dias', 8, 30], ['31 a 90 dias', 31, 90], ['Mais de 90 dias', 91, 1e9]]
     .map(([rotulo, a, b]) => ({ rotulo, valor: abertos.filter((c) => { const i = idade(c); return i != null && i >= a && i <= b; }).length }));

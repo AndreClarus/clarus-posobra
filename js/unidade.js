@@ -1,7 +1,7 @@
 import { carregarChamados } from './historico.js';
 import { carregarEmpreendimentos, carregarLocais } from './listas.js';
 import { abrirChamado } from './chamado.js';
-import { mesAno, dataBR, esc, STATUS, CLASSIFICACAO, ordemUnidade } from './util.js';
+import { mesAno, dataBR, esc, STATUS, seloStatus, CLASSIFICACAO, ordemUnidade } from './util.js';
 
 export async function telaUnidade(el, [localId]) {
   if (localId) return ficha(el, Number(localId));
@@ -84,7 +84,7 @@ async function ficha(el, localId) {
           <div class="lt-data">${c.data_conclusao ? dataBR(c.data_conclusao) : mesAno(c.data_ref)}</div>
           <div class="lt-cartao">
             <div class="lt-cabeca">
-              <span class="selo-status" style="background:${st.cor};color:${st.texto}">${st.nome}</span>
+              ${seloStatus(c.status)}
               ${c.categoria ? `<span class="chip">${esc(c.categoria)}</span>` : ''}
               <span class="codigo">${esc(c.codigo)}</span>
             </div>

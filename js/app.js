@@ -10,9 +10,11 @@ import { telaRecebido } from './recebido.js';
 import { telaAgenda } from './agenda.js';
 import { telaRelatorios } from './relatorios.js';
 import { telaIndicadores } from './indicadores.js';
+import { telaInicio } from './inicio.js';
 
 const conteudo = document.getElementById('conteudo');
 const rotas = {
+  inicio: telaInicio,
   historico: telaHistorico,
   unidade: telaUnidade,
   cadastros: telaCadastros,
@@ -31,9 +33,10 @@ function emBreve(titulo, texto) {
 async function navegar() {
   fecharPainel();
   document.querySelectorAll('.modal-fundo').forEach((m) => m.remove());
-  const [, rota = 'abertos', ...params] = (location.hash || '#/abertos').split('/');
-  document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('ativo', a.getAttribute('href') === `#/${rota}`));
-  const tela = rotas[rota] || telaAbertos;
+  const [, rota = 'inicio', ...params] = (location.hash || '#/inicio').split('/');
+  document.querySelectorAll('#menu a, #menu-baixo a').forEach((a) => a.classList.toggle('ativo', a.getAttribute('href') === `#/${rota}`));
+  document.body.classList.remove('menu-aberto');
+  const tela = rotas[rota] || telaInicio;
   conteudo.innerHTML = '<p class="carregando">Carregando…</p>';
   try {
     await tela(conteudo, params.map(decodeURIComponent));
@@ -64,6 +67,8 @@ document.getElementById('sair').addEventListener('click', async () => {
 });
 
 window.addEventListener('hashchange', navegar);
+document.getElementById('abrir-menu').addEventListener('click', () => document.body.classList.toggle('menu-aberto'));
+document.getElementById('lateral-fundo').addEventListener('click', () => document.body.classList.remove('menu-aberto'));
 db.auth.onAuthStateChange((evento, sessao) => {
   if (evento === 'INITIAL_SESSION' || evento === 'SIGNED_IN' || evento === 'SIGNED_OUT') mostrar(!!sessao);
 });

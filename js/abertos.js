@@ -3,7 +3,7 @@ import { db } from './config.js';
 import { carregarListas } from './listas.js';
 import { abrirChamado, concluir } from './chamado.js';
 import { abrirVisita } from './visita.js';
-import { buscarTudo, STATUS, esc, dataBR, semAcento, aviso, limparCache, ehCelular, ordemUnidade } from './util.js';
+import { buscarTudo, STATUS, seloStatus, esc, dataBR, semAcento, aviso, limparCache, ehCelular, ordemUnidade } from './util.js';
 
 const ORDEM = ['terceirizado', 'aguardando_cliente', 'proximo_agendar', 'agendado', 'sem_previsao'];
 
@@ -63,7 +63,8 @@ export async function telaAbertos(el) {
     placeholder: 'Nenhum atendimento em aberto',
     rowFormatter: (row) => {
       const st = STATUS[row.getData().status] || STATUS.sem_previsao;
-      row.getElement().style.background = st.cor;
+      row.getElement().style.background = st.fundo;
+      row.getElement().style.boxShadow = `inset 4px 0 0 ${st.cor}`;
       row.getElement().style.color = st.texto;
     },
     columns: [
@@ -76,7 +77,7 @@ export async function telaAbertos(el) {
       { title: 'Categoria', field: 'categoria', width: 140, editor: 'list', editorParams: { values: categorias.map((c) => c.nome), autocomplete: true }, responsive: 3 },
       { title: 'Status', field: 'status', width: 170, editor: 'list',
         editorParams: { values: Object.fromEntries(Object.entries(STATUS).filter(([k]) => k !== 'concluido').map(([k, v]) => [k, v.nome])) },
-        formatter: (c) => esc(STATUS[c.getValue()]?.nome || '') },
+        formatter: (c) => seloStatus(c.getValue()) },
       { title: 'Terceiro', field: 'terceiro', width: 120, editor: 'list', editorParams: { values: ['', ...terceiros.map((t) => t.nome)], autocomplete: true }, responsive: 2 },
       { title: 'Observação', field: 'observacao', minWidth: 150, editor: 'input', responsive: 2 },
       { title: 'Visita', field: 'visita', width: 92, formatter: (c) => (c.getValue() ? dataBR(c.getValue()) : '<span class="link-celula">agendar</span>'), responsive: 3,

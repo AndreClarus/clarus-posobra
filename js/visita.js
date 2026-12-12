@@ -5,11 +5,11 @@ import { concluir } from './chamado.js';
 import { esc, aviso, limparCache } from './util.js';
 
 export const STATUS_VISITA = {
-  pretendida:       { nome: 'Pretendida (sem confirmação)', curto: 'Pretendida', cor: '#ffc000', texto: '#1f2a44' },
-  confirmada:       { nome: 'Confirmada',                   curto: 'Confirmada', cor: '#1f2a44', texto: '#ffffff' },
-  falta_acabamento: { nome: 'Executada, falta acabamento',  curto: 'Falta acabamento', cor: '#1f2a44', texto: '#ffffff', nota: '#00b050' },
-  concluida:        { nome: 'Concluída',                    curto: 'Concluída', cor: '#00b050', texto: '#ffffff' },
-  cancelada:        { nome: 'Cancelada',                    curto: 'Cancelada', cor: '#d0d5dd', texto: '#475467' },
+  pretendida:       { nome: 'Pretendida (sem confirmação)', curto: 'Pretendida', cor: '#f08c2e', fundo: '#fff1e2', texto: '#8a4510' },
+  confirmada:       { nome: 'Confirmada',                   curto: 'Confirmada', cor: '#3d5a99', fundo: '#edf1f9', texto: '#1f2f55' },
+  falta_acabamento: { nome: 'Executada, falta acabamento',  curto: 'Falta acabamento', cor: '#3d5a99', fundo: '#edf1f9', texto: '#1f2f55', nota: '#2fa864' },
+  concluida:        { nome: 'Concluída',                    curto: 'Concluída', cor: '#2fa864', fundo: '#e7f6ed', texto: '#17663a' },
+  cancelada:        { nome: 'Cancelada',                    curto: 'Cancelada', cor: '#b8c0cc', fundo: '#f2f4f7', texto: '#667085' },
 };
 export const TURNOS = ['Manhã', 'Tarde', 'Dia todo', 'Sem horário'];
 

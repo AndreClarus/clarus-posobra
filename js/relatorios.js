@@ -124,10 +124,10 @@ async function excelAbertos(emps) {
     r.getCell('data').numFmt = 'dd/mm/yy';
     r.alignment = { vertical: 'top', wrapText: true };
     const st = STATUS[d.status];
-    if (d.status !== 'sem_previsao') r.eachCell({ includeEmpty: true }, (c) => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + st.cor.slice(1).toUpperCase() } }; c.font = { color: { argb: 'FF' + st.texto.slice(1).toUpperCase() } }; });
+    if (d.status !== 'sem_previsao') r.eachCell({ includeEmpty: true }, (c) => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + st.excel.slice(1).toUpperCase() } }; c.font = { color: { argb: 'FF' + st.excelTexto.slice(1).toUpperCase() } }; });
   });
   const leg = wb.addWorksheet('Legenda');
-  Object.values(STATUS).forEach((s) => { const r = leg.addRow([s.nome]); r.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + s.cor.slice(1).toUpperCase() } }; r.getCell(1).font = { color: { argb: 'FF' + s.texto.slice(1).toUpperCase() } }; });
+  Object.values(STATUS).forEach((s) => { const r = leg.addRow([s.nome]); r.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + s.excel.slice(1).toUpperCase() } }; r.getCell(1).font = { color: { argb: 'FF' + s.excelTexto.slice(1).toUpperCase() } }; });
   leg.getColumn(1).width = 30;
   baixar(new Blob([await wb.xlsx.writeBuffer()]), `Pós Obra - Em aberto ${hojeISO()}.xlsx`);
 }

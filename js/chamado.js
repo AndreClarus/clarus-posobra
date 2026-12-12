@@ -2,7 +2,7 @@
 import { db } from './config.js';
 import { carregarListas } from './listas.js';
 import { carregarChamados } from './historico.js';
-import { STATUS, CLASSIFICACAO, esc, dataBR, mesAno, aviso, limparCache, semAcento } from './util.js';
+import { STATUS, seloStatus, CLASSIFICACAO, esc, dataBR, mesAno, aviso, limparCache, semAcento } from './util.js';
 import { driveConectado, conectarDrive, enviarAnexos, urlArquivo, linkDrive } from './drive.js';
 import { aceitarColarArrastar } from './recebido.js';
 import { abrirVisita } from './visita.js';
@@ -51,7 +51,7 @@ export async function abrirChamado(id, aoMudar = () => {}) {
     <button class="painel-fechar btn btn-leve" aria-label="Fechar">✕</button>
     <p class="codigo">${esc(c.codigo)}</p>
     <h2>${esc(c.unidade)} ${esc(c.sigla)} <small>${esc(c.empreendimento)}</small></h2>
-    <span class="selo-status" style="background:${st.cor};color:${st.texto}">${st.nome}</span>
+    ${seloStatus(c.status)}
     ${c.categoria ? `<span class="chip">${esc(c.categoria)}</span>` : ''}
     <dl class="dados">
       ${c.cliente ? `<dt>Cliente</dt><dd>${esc(c.cliente)}${c.telefone ? ` · <a href="https://wa.me/55${esc(String(c.telefone).replace(/\D/g, ''))}" target="_blank">${esc(c.telefone)}</a>` : ''}</dd>` : ''}

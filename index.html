@@ -4,19 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pós-Obra · Clarus</title>
-<meta name="theme-color" content="#1f2a44">
+<meta name="theme-color" content="#f6f7f9">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icone-192.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link href="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.1/dist/css/tabulator_simple.min.css" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="css/app.css" rel="stylesheet">
 </head>
 <body>
 <div id="tela-login" class="login" hidden>
   <form id="form-login" class="login-card">
-    <img src="img/icone.svg" alt="" class="login-logo">
-    <h1>Pós-Obra Clarus</h1>
+    <span class="logo logo-grande">C</span>
+    <h1>Clarus <small>Pós-Obra</small></h1>
     <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
     <label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
     <button type="submit" class="btn btn-primario">Entrar</button>
@@ -25,20 +27,33 @@
 </div>
 
 <div id="app" hidden>
-  <header class="topo">
-    <a href="#/abertos" class="marca"><img src="img/icone.svg" alt=""><span>Pós-Obra</span></a>
+  <aside class="lateral" id="lateral">
+    <a href="#/inicio" class="marca"><span class="logo">C</span><span>Clarus <small>Pós-Obra</small></span></a>
     <nav class="menu" id="menu">
-      <a href="#/abertos">Em aberto</a>
-      <a href="#/agenda">Agenda</a>
-      <a href="#/historico">Histórico</a>
-      <a href="#/relatorios">Relatórios</a>
-      <a href="#/indicadores">Indicadores</a>
-      <a href="#/unidade">Unidades</a>
-      <a href="#/cadastros">Cadastros</a>
+      <a href="#/inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg><span>Início</span></a>
+      <a href="#/abertos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span>Em aberto</span></a>
+      <a href="#/agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg><span>Agenda</span></a>
+      <a href="#/historico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Histórico</span></a>
+      <a href="#/relatorios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span>Relatórios</span></a>
+      <a href="#/indicadores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Indicadores</span></a>
+      <a href="#/unidade"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/></svg><span>Unidades</span></a>
+      <a href="#/cadastros"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Cadastros</span></a>
     </nav>
-    <button id="sair" class="btn btn-leve">Sair</button>
-  </header>
+    <div class="usuario">
+      <span class="avatar" id="avatar">A</span>
+      <span class="usuario-nome"><b id="nome-usuario">André</b><small>Assistência técnica</small></span>
+      <button id="sair" class="btn-icone" title="Sair" aria-label="Sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+    </div>
+  </aside>
+  <div class="lateral-fundo" id="lateral-fundo"></div>
   <main id="conteudo"></main>
+  <nav class="menu-baixo" id="menu-baixo">
+    <a href="#/inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg><span>Início</span></a>
+    <a href="#/abertos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span>Em aberto</span></a>
+    <a href="#/agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg><span>Agenda</span></a>
+    <a href="#/historico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Histórico</span></a>
+    <button id="abrir-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Mais</span></button>
+  </nav>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>

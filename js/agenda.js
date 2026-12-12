@@ -64,7 +64,7 @@ export async function telaAgenda(el) {
     <div class="filtros">
       <select id="ag-obra"><option value="">Todos os empreendimentos</option>${emps.map((e) => `<option ${estado.obra === e.nome ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select>
       <select id="ag-equipe"><option value="">Todas as equipes</option>${equipes.filter((e) => e.ativo && e.tipo === 'propria').concat(equipes.filter((e) => e.ativo && e.tipo !== 'propria')).map((e) => `<option value="${e.id}" ${String(estado.equipe) === String(e.id) ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select>
-      <div class="legenda-agenda">${['pretendida', 'confirmada', 'falta_acabamento', 'concluida'].map((k) => `<span><i style="background:${STATUS_VISITA[k].cor};${STATUS_VISITA[k].nota ? `box-shadow: inset 0 -4px 0 ${STATUS_VISITA[k].nota}` : ''}"></i>${STATUS_VISITA[k].curto}</span>`).join('')}</div>
+      <div class="legenda-agenda">${['pretendida', 'confirmada', 'falta_acabamento', 'concluida'].map((k) => `<span><i style="background:${STATUS_VISITA[k].fundo};border-left:4px solid ${STATUS_VISITA[k].cor};${STATUS_VISITA[k].nota ? `box-shadow: inset 0 -3px 0 ${STATUS_VISITA[k].nota}` : ''}"></i>${STATUS_VISITA[k].curto}</span>`).join('')}</div>
     </div>
     <div class="agenda-corpo">
       <div id="ag-grade" class="agenda-grade agenda-${estado.modo}"></div>
@@ -82,7 +82,7 @@ export async function telaAgenda(el) {
     const eq = v.equipes.map((id) => nomeEquipe[id]).filter(Boolean).join('/');
     const terceiro = v.equipes.some((id) => equipes.find((e) => e.id === id)?.tipo === 'terceiro');
     return `<div class="visita v-${v.status} ${terceiro ? 'v-terceiro' : ''}" draggable="${ehCelular() ? 'false' : 'true'}" data-visita="${v.id}"
-      style="--cor:${s.cor};--texto:${s.texto}">
+      style="--fundo:${s.fundo};--borda:${s.cor};--texto-v:${s.texto}">
       <b>${horaTxt(v)}</b> · ${esc(c.unidade)} ${esc(c.sigla)}
       ${compacto ? '' : `<span class="v-desc">${esc(c.descricao)}</span>`}
       ${v.senha_fechadura && !compacto ? `<span class="v-senha">🔑 ${esc(v.senha_fechadura)}</span>` : ''}
@@ -123,7 +123,7 @@ export async function telaAgenda(el) {
         <div class="lista-itens">${doDia(d).map((v) => {
           const c = v.chamado; const emp = empPorNome[c.empreendimento]; const s = STATUS_VISITA[v.status];
           const eq = v.equipes.map((id) => nomeEquipe[id]).filter(Boolean).join(' / ');
-          return `<div class="item-agenda" data-visita="${v.id}" style="border-left-color:${s.cor === '#1f2a44' ? '#00b0f0' : s.cor}">
+          return `<div class="item-agenda" data-visita="${v.id}" style="border-left-color:${s.cor}">
             <div class="ia-hora">${horaTxt(v)} · <span>${s.curto}</span></div>
             <div class="ia-titulo">${esc(c.unidade)} ${esc(c.empreendimento)}</div>
             <div class="ia-desc">${esc(c.descricao)}</div>
