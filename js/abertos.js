@@ -68,14 +68,14 @@ export async function telaAbertos(el) {
       row.getElement().style.color = st.texto;
     },
     columns: [
-      { title: 'Código', field: 'codigo', width: 118, cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
+      { title: 'Código', field: 'codigo', width: 132, cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
       { title: 'Obra', field: 'sigla', width: 68 },
       { title: 'Unid.', field: 'unidade', width: 80 },
       { title: 'Cliente', field: 'cliente', width: 110, editor: 'input', responsive: 2 },
       { title: 'Recebido', field: 'data_recebimento', width: 100, editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
       { title: 'Ocorrência', field: 'descricao', minWidth: 220, editor: 'textarea', formatter: 'textarea' },
       { title: 'Categoria', field: 'categoria', width: 140, editor: 'list', editorParams: { values: categorias.map((c) => c.nome), autocomplete: true }, responsive: 3 },
-      { title: 'Status', field: 'status', width: 170, editor: 'list',
+      { title: 'Status', field: 'status', width: 196, editor: 'list',
         editorParams: { values: Object.fromEntries(Object.entries(STATUS).filter(([k]) => k !== 'concluido').map(([k, v]) => [k, v.nome])) },
         formatter: (c) => seloStatus(c.getValue()) },
       { title: 'Terceiro', field: 'terceiro', width: 120, editor: 'list', editorParams: { values: ['', ...terceiros.map((t) => t.nome)], autocomplete: true }, responsive: 2 },
