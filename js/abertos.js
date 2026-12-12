@@ -9,25 +9,25 @@ const ORDEM = ['terceirizado', 'aguardando_cliente', 'proximo_agendar', 'agendad
 
 export async function telaAbertos(el) {
   el.innerHTML = `
-  <section class="pagina">
-    <div class="titulo-linha">
-      <h1>Atendimentos em aberto</h1>
-      <span id="a-contador" class="contador"></span>
-      <a href="#/novo" class="btn btn-primario empurrar">+ Novo atendimento</a>
+  <section class="pagina pagina-cheia">
+    <div class="ab-topo">
+      <h1>Em aberto <span id="a-contador" class="contador"></span></h1>
+      <div id="a-legenda" class="legenda"></div>
+      <span class="ab-acoes">
+        <button id="a-excel" class="btn btn-compacto" title="Exportar para Excel">Excel</button>
+        <a href="#/novo" class="btn btn-primario btn-compacto">+ Novo</a>
+      </span>
     </div>
-    <div id="a-legenda" class="legenda"></div>
-    <div class="filtros">
+    <div class="filtros filtros-compactos">
       <input id="a-busca" type="search" placeholder="Buscar unidade, cliente, problema…">
-      <select id="a-obra"><option value="">Todos os empreendimentos</option></select>
-      <select id="a-cat"><option value="">Todas as categorias</option></select>
-      <select id="a-terc"><option value="">Todos os responsáveis</option></select>
-      <label class="periodo">Recebido de <input id="a-de" type="date"></label>
+      <select id="a-obra"><option value="">Empreendimento</option></select>
+      <select id="a-cat"><option value="">Categoria</option></select>
+      <select id="a-terc"><option value="">Responsável</option></select>
+      <label class="periodo" title="Data de recebimento">De <input id="a-de" type="date"></label>
       <label class="periodo">até <input id="a-ate" type="date"></label>
-      <button id="a-limpar" class="btn btn-leve">Limpar</button>
-      <button id="a-excel" class="btn">Exportar Excel</button>
+      <button id="a-limpar" class="btn btn-leve btn-compacto">Limpar</button>
     </div>
-    <div id="a-tabela" class="tabela"></div>
-    <p class="dica">Clique numa célula para editar (status, categoria, terceiro, observação…). Clique no código para abrir o atendimento.</p>
+    <div id="a-tabela" class="tabela" title=""></div>
   </section>`;
 
   const [{ emps, equipes, categorias }, dados, visitas] = await Promise.all([
@@ -52,13 +52,18 @@ export async function telaAbertos(el) {
   opcoes('#a-terc', [...new Set(dados.map((d) => d.terceiro).filter(Boolean))].sort());
 
   const celular = ehCelular();
+  // a tabela ocupa todo o espaço que sobra na tela
+  function alturaTabela() {
+    const topo = el.querySelector('#a-tabela').getBoundingClientRect().top + window.scrollY;
+    return Math.max(320, window.innerHeight - topo - (celular ? 84 : 14));
+  }
   let filtroStatus = '';
   const escondidos = new Set();
   const tabela = new Tabulator(el.querySelector('#a-tabela'), {
     data: dados,
     index: 'id',
     layout: 'fitColumns',
-    height: 'calc(100vh - 290px)',
+    height: alturaTabela(),
     responsiveLayout: celular ? 'collapse' : false,
     placeholder: 'Nenhum atendimento em aberto',
     rowFormatter: (row) => {
@@ -68,7 +73,6 @@ export async function telaAbertos(el) {
       row.getElement().style.color = st.texto;
     },
     columns: [
-      { title: 'Código', field: 'codigo', width: 132, cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
       { title: 'Obra', field: 'sigla', width: 68 },
       { title: 'Unid.', field: 'unidade', width: 80 },
       { title: 'Cliente', field: 'cliente', width: 110, editor: 'input', responsive: 2 },
@@ -82,10 +86,15 @@ export async function telaAbertos(el) {
       { title: 'Observação', field: 'observacao', minWidth: 150, editor: 'input', responsive: 2 },
       { title: 'Visita', field: 'visita', width: 92, formatter: (c) => (c.getValue() ? dataBR(c.getValue()) : '<span class="link-celula">agendar</span>'), responsive: 3,
         cellClick: (e, c) => { if (!c.getValue()) abrirVisita({ chamado: c.getRow().getData() }, recarregar); else location.hash = '#/agenda'; } },
-      { title: '', field: 'id', width: 92, headerSort: false, hozAlign: 'center', formatter: () => '<button class="btn btn-mini">Concluir</button>',
+      { title: '', field: 'id', width: 96, headerSort: false, hozAlign: 'center', formatter: () => '<button class="btn btn-mini">Concluir</button>',
         cellClick: (e, c) => { if (e.target.closest('button')) concluir(c.getRow().getData(), recarregar); } },
+      { title: 'Código', field: 'codigo', width: 124, cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
     ],
   });
+
+  const ajustar = () => tabela.setHeight(alturaTabela());
+  window.addEventListener('resize', ajustar);
+  window.addEventListener('hashchange', () => window.removeEventListener('resize', ajustar), { once: true });
 
   async function recarregar() { limparCache('chamados'); await telaAbertos(el); }
 

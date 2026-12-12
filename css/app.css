@@ -490,3 +490,24 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--laranja-bor
 .inicio-grade .coluna { display: grid; gap: 16px; }
 .inicio-grade .cartao { margin: 0; }
 .legenda-agenda i { width: 18px; height: 12px; }
+
+/* Em aberto compacto: tabela ocupa a tela */
+.pagina-cheia { padding: 16px 20px 12px; max-width: none; }
+.ab-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
+.ab-topo h1 { margin: 0; font-size: 1.25rem; white-space: nowrap; }
+.ab-topo .contador { font-size: .8rem; font-weight: 500; margin-left: 4px; }
+.ab-topo .legenda { margin: 0; gap: 4px; }
+.ab-topo .legenda-item { padding: 3px 10px; font-size: .78rem; box-shadow: none; }
+.ab-acoes { margin-left: auto; display: flex; gap: 6px; }
+.btn-compacto { min-height: 32px; padding: 5px 12px; font-size: .85rem; text-decoration: none; display: inline-flex; align-items: center; }
+.filtros-compactos { gap: 6px; margin-bottom: 10px; }
+.filtros-compactos input, .filtros-compactos select { min-height: 32px; padding: 4px 8px; font-size: .84rem; }
+.filtros-compactos input[type=search] { flex: 1 1 200px; }
+.filtros-compactos select { max-width: 170px; }
+.filtros-compactos .periodo { font-size: .8rem; }
+#a-tabela .btn-mini { padding: 2px 8px; font-size: .76rem; }
+@media (max-width: 760px) {
+  .pagina-cheia { padding: 12px 10px 0; }
+  .ab-acoes { margin-left: 0; }
+  .filtros-compactos select { max-width: none; }
+}
