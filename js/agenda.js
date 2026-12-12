@@ -58,7 +58,7 @@ export async function telaAgenda(el) {
       <button class="btn btn-whats btn-compacto" id="ag-msg">💬 Mensagem do dia</button>
       <select id="ag-obra"><option value="">Todos os empreendimentos</option>${emps.map((e) => `<option ${estado.obra === e.nome ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select>
       <select id="ag-equipe"><option value="">Todas as equipes</option>${equipes.filter((e) => e.ativo && e.tipo === 'propria').concat(equipes.filter((e) => e.ativo && e.tipo !== 'propria')).map((e) => `<option value="${e.id}" ${String(estado.equipe) === String(e.id) ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select>
-      <div class="legenda-agenda">${['pretendida', 'confirmada', 'falta_acabamento', 'concluida'].map((k) => `<span><i style="background:${STATUS_VISITA[k].fundo};border-left:4px solid ${STATUS_VISITA[k].cor};${STATUS_VISITA[k].nota ? `box-shadow: inset 0 -3px 0 ${STATUS_VISITA[k].nota}` : ''}"></i>${STATUS_VISITA[k].curto}</span>`).join('')}</div>
+      <div class="legenda-agenda" ${estado.modo === 'doc' ? 'hidden' : ''}>${['pretendida', 'confirmada', 'falta_acabamento', 'concluida'].map((k) => `<span><i style="background:${STATUS_VISITA[k].fundo};border-left:4px solid ${STATUS_VISITA[k].cor};${STATUS_VISITA[k].nota ? `box-shadow: inset 0 -3px 0 ${STATUS_VISITA[k].nota}` : ''}"></i>${STATUS_VISITA[k].curto}</span>`).join('')}</div>
 
       <div class="segmentado">
         ${[['lista', 'Lista'], ['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['doc', 'Documento']].map(([k, n]) => `<button data-modo="${k}" class="${estado.modo === k ? 'ativo' : ''}">${n}</button>`).join('')}

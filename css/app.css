@@ -567,3 +567,5 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--laranja-bor
 .doc-dia:hover .doc-add { opacity: 1; }
 .doc-add:hover { color: var(--laranja-2); }
 @media (max-width: 760px) { .doc-folha { padding: 16px 10px; font-size: 14px; } .doc-mais, .doc-add { opacity: 1; } .doc-barra { flex-direction: column; align-items: stretch; } }
+.agenda .agenda-topo h1 { text-transform: none; }
+.agenda .agenda-topo h1::first-letter { text-transform: uppercase; }
