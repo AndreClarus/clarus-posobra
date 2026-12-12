@@ -60,7 +60,8 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
       <span>
         <button type="button" class="btn" data-acao="copiar">Copiar texto</button>
         ${ehCelular() ? '<button type="button" class="btn" data-acao="whats">Só o texto no WhatsApp</button>' : '<button type="button" class="btn" data-acao="web" title="Copia o texto, baixa as fotos/vídeos e abre o WhatsApp Web">WhatsApp Web</button>'}
-        <button type="button" class="btn btn-primario" data-acao="compartilhar">Compartilhar</button>
+        <button type="button" class="btn" data-acao="compartilhar">Compartilhar tudo junto</button>
+        <button type="button" class="btn btn-primario" data-acao="passos">Enviar visita por visita</button>
       </span>
     </div>
   </div>`;
@@ -90,32 +91,43 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     // fotos marcadas por padrão; vídeos só se forem pequenos
     est.anexosMarcados = new Set(anexos.filter((a) => a.tipo === 'foto' || (a.tamanho_bytes || 0) < 16 * 1048576).map((a) => a.id));
     est.textoEditado = false;
+    restaurarColunas();
     desenhar();
     status('');
   }
 
   // ---------- texto ----------
-  function montarTexto() {
+  function tituloDia() {
     const dt = deIso(est.data);
-    const sel = visitas.filter((v) => est.marcadas.has(v.id));
     const diaNome = DIAS[dt.getDay()].charAt(0).toUpperCase() + DIAS[dt.getDay()].slice(1);
-    const titulo = `*${est.data.slice(8, 10)}/${est.data.slice(5, 7)}/${est.data.slice(0, 4)} (${diaNome})*${est.equipe ? ` – ${nomeEquipe[est.equipe]}` : ''}`;
+    return `*${est.data.slice(8, 10)}/${est.data.slice(5, 7)}/${est.data.slice(0, 4)} (${diaNome})*${est.equipe ? ` – ${nomeEquipe[est.equipe]}` : ''}`;
+  }
+  function blocoVisita(v) {
+    const c = v.chamado;
+    const linhas = [`*${horaTxt(v)} – ${`${unid(c.unidade)} ${c.sigla}`.trim()}*`, c.descricao].filter(Boolean);
+    if (v.senha_fechadura) linhas.push(`Senha: ${v.senha_fechadura}`);
+    const eq = v.equipes.map((id) => nomeEquipe[id]).filter(Boolean).join(' / ');
+    if (eq && !est.equipe) linhas.push(`Equipe: ${eq}`);
+    if (est.telefone && c.telefone) linhas.push(`Tel.: ${c.telefone}${c.cliente ? ` (${c.cliente})` : ''}`);
+    if (v.observacao) linhas.push(`Obs.: ${v.observacao}`);
+    const n = anexosDa(v).length;
+    if (n) linhas.push(`Arquivos: ${n}`);
+    return linhas.join('\n');
+  }
+  const anexosDa = (v) => anexos.filter((a) => doVisita(a, v) && est.anexosMarcados.has(a.id) && visitas.find((x) => doVisita(a, x)) === v);
+  function montarTexto() {
+    const sel = visitas.filter((v) => est.marcadas.has(v.id));
+    const titulo = tituloDia();
     if (!sel.length) return `${titulo}\n\nSem visitas.`;
-    const blocos = sel.map((v) => {
-      const c = v.chamado;
-      const linhas = [`*${horaTxt(v)} – ${`${unid(c.unidade)} ${c.sigla}`.trim()}*`, c.descricao].filter(Boolean);
-      if (v.senha_fechadura) linhas.push(`Senha: ${v.senha_fechadura}`);
-      const eq = v.equipes.map((id) => nomeEquipe[id]).filter(Boolean).join(' / ');
-      if (eq && !est.equipe) linhas.push(`Equipe: ${eq}`);
-      if (est.telefone && c.telefone) linhas.push(`Tel.: ${c.telefone}${c.cliente ? ` (${c.cliente})` : ''}`);
-      if (v.observacao) linhas.push(`Obs.: ${v.observacao}`);
-      const n = anexos.filter((a) => doVisita(a, v) && est.anexosMarcados.has(a.id)).length;
-      if (n) linhas.push(`Arquivos: ${n} (${`${unid(c.unidade)} ${c.sigla}`.trim()})`);
-      return '\n'.repeat(v.espaco_antes || 0) + linhas.join('\n');
-    });
+    const blocos = sel.map((v) => '\n'.repeat(v.espaco_antes || 0) + blocoVisita(v));
     return `${titulo}\n\n${blocos.join('\n\n')}`;
   }
 
+  const htmlColunas = modal.querySelector('.msg-colunas').innerHTML;
+  function restaurarColunas() {
+    const c = modal.querySelector('.msg-colunas');
+    if (c.classList.contains('msg-passos-ativo')) { c.classList.remove('msg-passos-ativo'); c.innerHTML = htmlColunas; $('#m-texto').addEventListener('input', () => { est.textoEditado = true; }); }
+  }
   function desenhar() {
     $('#m-visitas').innerHTML = visitas.length ? visitas.map((v) => `
       <label class="opcao msg-item"><input type="checkbox" data-v="${v.id}" ${est.marcadas.has(v.id) ? 'checked' : ''}>
@@ -133,25 +145,84 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
   }
 
   // ---------- arquivos ----------
-  async function arquivosEscolhidos() {
-    const lista = anexos.filter((a) => est.anexosMarcados.has(a.id) && visitas.some((v) => est.marcadas.has(v.id) && doVisita(a, v)));
-    if (!lista.length) return [];
-    const total = lista.reduce((s, a) => s + (a.tamanho_bytes || 0), 0);
-    if (total > LIMITE_MB * 1048576 && !confirm(`Os arquivos somam ${tamanho(total)}. O WhatsApp pode recusar. Continuar mesmo assim?`)) return null;
+  // Os arquivos são baixados do Drive ANTES de compartilhar: o celular só abre o
+  // compartilhamento se ele acontecer logo depois do toque.
+  const cache = new Map(); // id do anexo -> File
+  const nomeDe = (a) => {
+    const v = visitas.find((x) => doVisita(a, x));
+    const base = `${unid(v.chamado.unidade)} ${v.chamado.sigla}`.trim() || 'Agenda';
+    const doMesmo = anexos.filter((x) => visitas.find((y) => doVisita(x, y)) === v);
+    const ext = (a.nome?.match(/\.\w+$/) || [a.tipo === 'video' ? '.mp4' : '.jpg'])[0];
+    return `${base} - ${doMesmo.indexOf(a) + 1}${ext}`;
+  };
+  const escolhidos = () => anexos.filter((a) => est.anexosMarcados.has(a.id) && visitas.some((v) => est.marcadas.has(v.id) && doVisita(a, v)));
+  async function baixarTodos(lista = escolhidos()) {
+    const faltam = lista.filter((a) => !cache.has(a.id));
+    if (!faltam.length) return true;
     if (!driveConectado()) await conectarDrive();
-    const cont = {};
-    const files = [];
-    for (const [i, a] of lista.entries()) {
-      status(`Baixando arquivo ${i + 1} de ${lista.length} do Drive…`);
-      const c = visitas.find((v) => doVisita(a, v)).chamado;
-      const base = `${unid(c.unidade)} ${c.sigla}`;
-      cont[base] = (cont[base] || 0) + 1;
+    for (const [i, a] of faltam.entries()) {
+      status(`Preparando arquivo ${i + 1} de ${faltam.length} (baixando do Drive)…`);
       const blob = await baixarArquivo(a.drive_file_id);
-      const ext = (a.nome.match(/\.\w+$/) || [a.tipo === 'video' ? '.mp4' : '.jpg'])[0];
-      files.push(new File([blob], `${base} - ${cont[base]}${ext}`, { type: blob.type || (a.tipo === 'video' ? 'video/mp4' : 'image/jpeg') }));
+      cache.set(a.id, new File([blob], nomeDe(a), { type: blob.type || (a.tipo === 'video' ? 'video/mp4' : 'image/jpeg') }));
     }
     status('');
-    return files;
+    return false; // baixou agora: precisa de um novo toque para compartilhar
+  }
+  const arquivosDe = (lista) => lista.map((a) => cache.get(a.id)).filter(Boolean);
+  const podeArquivos = (files) => files.length && navigator.canShare?.({ files });
+  async function arquivosEscolhidos() {
+    const lista = escolhidos();
+    const total = lista.reduce((s2, a) => s2 + (a.tamanho_bytes || 0), 0);
+    if (total > LIMITE_MB * 1048576 && !confirm(`Os arquivos somam ${tamanho(total)}. O WhatsApp pode recusar. Continuar mesmo assim?`)) return null;
+    await baixarTodos(lista);
+    return arquivosDe(lista);
+  }
+
+  // ---------- envio visita por visita ----------
+  async function abrirPassos() {
+    try { await baixarTodos(); } catch (e) { status(''); aviso(e.message, 'erro'); return; }
+    const sel = visitas.filter((v) => est.marcadas.has(v.id));
+    const celularOuApp = podeArquivos(arquivosDe(escolhidos()).slice(0, 1)) || ehCelular();
+    const passos = [{ id: 'cab', titulo: tituloDia(), texto: tituloDia(), files: [] },
+      ...sel.map((v) => ({ id: v.id, titulo: `${horaTxt(v)} · ${unid(v.chamado.unidade)} ${v.chamado.sigla}`, texto: blocoVisita(v), files: arquivosDe(anexosDa(v)) }))];
+    const caixa = $('.msg-colunas');
+    caixa.classList.add('msg-passos-ativo');
+    caixa.innerHTML = `<div class="msg-passos">
+      <p class="dica">${celularOuApp
+        ? 'Toque em <b>Enviar</b> de cada linha, em ordem. Escolha o WhatsApp e o grupo; depois volte aqui para a próxima. Cada visita vai com as fotos/vídeos dela e o texto na legenda.'
+        : 'Neste computador o envio é por partes: <b>Copiar</b> o texto e cole na conversa; <b>Baixar</b> as fotos/vídeos daquela visita e arraste para a conversa. Faça uma visita de cada vez, em ordem.'}</p>
+      ${passos.map((p2, i) => `<div class="passo" data-passo="${i}">
+        <span class="passo-num">${i === 0 ? '📅' : i}</span>
+        <span class="passo-txt"><b>${esc(p2.titulo)}</b><small>${i === 0 ? 'cabeçalho do dia' : esc(p2.texto.split('\n')[1] || '')}${p2.files.length ? ` · ${p2.files.length} arquivo(s)` : ''}</small></span>
+        <span class="passo-acoes">${celularOuApp
+          ? '<button class="btn btn-primario btn-compacto" data-enviar>Enviar</button>'
+          : `<button class="btn btn-compacto" data-copiar>Copiar</button>${p2.files.length ? '<button class="btn btn-compacto" data-baixar>Baixar</button>' : ''}`}</span>
+      </div>`).join('')}
+      <div class="passos-rodape"><button class="btn btn-leve btn-compacto" data-acao="voltar">← Voltar ao texto</button>${celularOuApp ? '' : '<button class="btn btn-compacto" data-acao="abrir-web">Abrir o WhatsApp Web</button>'}</div>
+    </div>`;
+    caixa.querySelector('[data-acao=voltar]').addEventListener('click', () => { restaurarColunas(); desenhar(); });
+    const feito = (el) => el.classList.add('feito');
+    caixa.querySelectorAll('.passo').forEach((el) => {
+      const p2 = passos[Number(el.dataset.passo)];
+      el.querySelector('[data-enviar]')?.addEventListener('click', async () => {
+        try {
+          if (p2.files.length && podeArquivos(p2.files)) {
+            try { await navigator.clipboard.writeText(p2.texto); } catch { /* sem permissão */ }
+            await navigator.share({ files: p2.files, text: p2.texto });
+          } else await navigator.share({ text: p2.texto });
+          feito(el);
+        } catch (e) { if (e.name !== 'AbortError') aviso(e.message, 'erro'); }
+      });
+      el.querySelector('[data-copiar]')?.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(p2.texto); aviso('Texto copiado – cole na conversa (Ctrl+V)'); } catch (e) { aviso(e.message, 'erro'); }
+        if (!p2.files.length) feito(el);
+      });
+      el.querySelector('[data-baixar]')?.addEventListener('click', async () => {
+        for (const f of p2.files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); await new Promise((r) => setTimeout(r, 350)); }
+        aviso(`${p2.files.length} arquivo(s) em Downloads – arraste para a conversa`); feito(el);
+      });
+    });
+    caixa.querySelector('[data-acao=abrir-web]')?.addEventListener('click', () => window.open('https://web.whatsapp.com/', 'whatsapp'));
   }
 
   // ---------- ações ----------
@@ -165,6 +236,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     catch { $('#m-texto').select(); document.execCommand('copy'); aviso('Texto copiado'); }
   };
   $('[data-acao=copiar]').addEventListener('click', copiar);
+  $('[data-acao=passos]').addEventListener('click', abrirPassos);
   $('[data-acao=whats]')?.addEventListener('click', () => {
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent($('#m-texto').value)}`, '_blank');
   });
@@ -185,19 +257,21 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
         : 'Texto copiado. No WhatsApp Web, abra o grupo e cole (Ctrl+V).');
     } catch (e) { status(''); aviso(e.message, 'erro'); }
   });
-  $('[data-acao=compartilhar]').addEventListener('click', async () => {
+  $('[data-acao=compartilhar]').addEventListener('click', async (ev) => {
+    const botao = ev.currentTarget;
     const text = $('#m-texto').value;
     try {
-      const files = await arquivosEscolhidos();
-      if (files === null) return;
-      if (files.length && navigator.canShare?.({ files })) {
-        // O WhatsApp usa o texto como legenda; copiamos também, para colar se ele não aparecer.
+      const lista = escolhidos();
+      const prontos = await baixarTodos(lista);
+      if (!prontos) { botao.textContent = 'Arquivos prontos – toque para compartilhar'; botao.classList.add('btn-primario'); return; }
+      const files = arquivosDe(lista);
+      if (files.length && podeArquivos(files)) {
         try { await navigator.clipboard.writeText(text); } catch { /* sem permissão */ }
-        await navigator.share({ text, files });
+        await navigator.share({ files, text });
       } else if (navigator.share && !files.length) {
         await navigator.share({ text });
       } else {
-        aviso('Este computador não compartilha arquivos por aqui. Use o botão "WhatsApp Web".', 'erro');
+        aviso('Este computador não compartilha arquivos por aqui. Use "Enviar visita por visita".', 'erro');
       }
     } catch (e) {
       status('');

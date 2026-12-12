@@ -664,3 +664,19 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 .visita-anexos .anexos { margin-bottom: 8px; }
 .escolher-arquivos { cursor: pointer; display: inline-flex; }
 .visita-anexos .anexos > p { grid-column: 1 / -1; margin: 4px 0; } .visita-anexos .escolher-arquivos { width: auto; }
+
+/* Mensagem: envio visita por visita */
+.msg-colunas.msg-passos-ativo { grid-template-columns: 1fr; }
+.msg-passos { display: grid; gap: 6px; }
+.passo { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 12px; background: #fff; }
+.passo-num { width: 28px; height: 28px; border-radius: 50%; background: var(--laranja-suave); color: var(--laranja-2); display: grid; place-items: center; font-weight: 700; font-size: .85rem; }
+.passo-txt { display: grid; min-width: 0; }
+.passo-txt small { color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.passo-acoes { display: flex; gap: 6px; }
+.passo.feito { background: #f0faf4; border-color: #bfe6cd; }
+.passo.feito .passo-num { background: #2fa864; color: #fff; }
+.passo.feito .passo-num::after { content: '✓'; }
+.passo.feito .passo-num { font-size: 0; }
+.passo.feito .passo-num::after { font-size: .9rem; }
+.passos-rodape { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+@media (max-width: 760px) { .passo { grid-template-columns: 28px 1fr; } .passo-acoes { grid-column: 1 / -1; justify-content: flex-end; } }
