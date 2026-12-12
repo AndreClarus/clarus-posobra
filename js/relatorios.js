@@ -73,11 +73,12 @@ async function wordAgenda(ano, mes, nomeEquipe) {
   for (let d = 1; d <= new Date(ano, mes + 1, 0).getDate(); d++) {
     const dt = new Date(ano, mes, d);
     const iso = `${ano}-${String(mes + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const doDia = visitas.filter((v) => v.data === iso).sort((a, b) => ordem(a).localeCompare(ordem(b)));
+    const doDia = visitas.filter((v) => v.data === iso).sort((a, b) => (a.ordem ?? 9999) - (b.ordem ?? 9999) || ordem(a).localeCompare(ordem(b)));
     if ((dt.getDay() === 0 || dt.getDay() === 6) && !doDia.length) continue;
     const filhos = [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `${String(d).padStart(2, '0')}/${String(mes + 1).padStart(2, '0')}/${ano} (${DIAS[dt.getDay()]})`, bold: true })] })];
     doDia.forEach((v) => {
       const c = v.chamado; if (!c) return;
+      for (let i = 0; i < (v.espaco_antes || 0); i++) filhos.push(new Paragraph({ children: [] }));
       const cor = COR[v.status] || '000000';
       const hora = v.hora ? v.hora.slice(0, 5).replace(':', 'h') : (v.turno && v.turno !== 'Sem horário' ? v.turno : 'Sem horário');
       const eq = (v.visita_equipes || []).map((x) => nomeEquipe[x.equipe_id]).filter(Boolean).join('/');

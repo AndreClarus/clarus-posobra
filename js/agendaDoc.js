@@ -46,7 +46,15 @@ export function interpretar(texto) {
 export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar }) {
   const { emps } = await carregarListas();
   let locais = await carregarLocais();
-  const abertos = await buscarTudo('v_chamados', 'id,codigo,status,local_id,descricao', (q) => q.neq('status', 'concluido'));
+  const hojeIso = iso(new Date());
+  const [abertos, futuras] = await Promise.all([
+    buscarTudo('v_chamados', 'id,codigo,status,local_id,descricao,unidade,sigla,empreendimento', (q) => q.neq('status', 'concluido')),
+    buscarTudo('visitas', 'chamado_id', (q) => q.gte('data', hojeIso).neq('status', 'cancelada')),
+  ]);
+  const comVisita = new Set(futuras.map((x) => x.chamado_id).filter(Boolean));
+  const posObra = Object.fromEntries(emps.map((e, i) => [e.nome, i]));
+  const aAgendar = () => abertos.filter((c) => !comVisita.has(c.id))
+    .sort((a, b) => (posObra[a.empreendimento] ?? 99) - (posObra[b.empreendimento] ?? 99) || String(a.unidade).localeCompare(String(b.unidade), 'pt', { numeric: true }));
   const nomeEquipe = Object.fromEntries(equipes.map((e) => [e.id, e.nome]));
   const porNome = {};
   equipes.forEach((e) => { porNome[semAc(e.nome)] = e; (e.apelidos || []).forEach((a) => { porNome[semAc(a)] = e; }); });
@@ -63,23 +71,24 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
     </div>`;
   };
 
+  const BRANCA = '<div class="doc-linha doc-branca" tabindex="0" title="Linha em branco – clique para escolher um atendimento em aberto"></div>';
   const dias = [];
   for (let d = deIso(de); iso(d) <= ate; d.setDate(d.getDate() + 1)) {
     const k = iso(d); const fds = d.getDay() === 0 || d.getDay() === 6;
-    const vs = visitas.filter((v) => v.data === k).sort((a, b) => ordem(a).localeCompare(ordem(b)) || a.id - b.id);
+    const vs = visitas.filter((v) => v.data === k).sort((a, b) => (a.ordem ?? 9999) - (b.ordem ?? 9999) || ordem(a).localeCompare(ordem(b)) || a.id - b.id);
     if (!fds || vs.length) dias.push([k, vs]);
   }
 
   caixa.innerHTML = `
     <div class="doc-barra">
-      <span class="dica">Clique numa linha e digite como no Word: <b>09h00 – 1001 MVS – descrição 1234# (Maza/Ramon)</b>. Enter cria uma linha nova; apagar todo o texto exclui. A bolinha muda a situação.</span>
+      <span class="dica">Clique numa linha e digite como no Word: <b>09h00 – 1001 MVS – descrição 1234# (Maza/Ramon)</b>. Enter cria uma linha nova (se ficar vazia, vira linha em branco). Clique numa linha em branco para escolher um atendimento em aberto; Delete apaga a linha em branco. A bolinha muda a situação.</span>
       <button class="btn btn-compacto" id="doc-word">Baixar Word</button>
     </div>
-    <div class="doc-folha">
+    <div class="doc-folha" id="doc-folha">
       ${dias.map(([k, vs]) => { const d = deIso(k); return `
         <div class="doc-dia" data-dia="${k}">
           <div class="doc-data">${k.slice(8, 10)}/${k.slice(5, 7)}/${k.slice(0, 4)} (${DIAS[d.getDay()]})</div>
-          ${vs.map(linhaHtml).join('')}
+          ${vs.map((v) => BRANCA.repeat(v.espaco_antes || 0) + linhaHtml(v)).join('')}
           <button class="doc-add" title="Adicionar linha neste dia">+ linha</button>
         </div>`; }).join('')}
     </div>`;
@@ -122,7 +131,7 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
     const v = id ? visitas.find((x) => x.id === id) : null;
     const dia = linha.closest('.doc-dia').dataset.dia;
     if (!texto) {
-      if (!v) { linha.remove(); return; }
+      if (!v) { virarBranca(linha); return; }
       if (!confirm('Excluir esta linha da agenda?')) { el.innerText = linha.dataset.original; return; }
       const { error } = await db.from('visitas').delete().eq('id', v.id);
       if (error) { aviso(error.message, 'erro'); return; }
@@ -164,6 +173,93 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
       ligarBotoes(linha);
     }
     linha.dataset.original = texto;
+    if (!v) await salvarDia(linha.closest('.doc-dia'));
+  }
+
+  // ordem das linhas e linhas em branco do dia: grava ordem e espaco_antes de cada visita
+  async function salvarDia(diaEl) {
+    let brancas = 0, pos = 0;
+    const mudar = [];
+    diaEl.querySelectorAll('.doc-linha').forEach((l) => {
+      if (l.classList.contains('doc-branca')) { brancas += 1; return; }
+      const id = Number(l.dataset.id);
+      if (!id) return;
+      const v = visitas.find((x) => x.id === id);
+      pos += 1;
+      if (v && (v.ordem !== pos || (v.espaco_antes || 0) !== brancas)) { mudar.push([id, { ordem: pos, espaco_antes: brancas }]); v.ordem = pos; v.espaco_antes = brancas; }
+      brancas = 0;
+    });
+    for (const [id, reg] of mudar) {
+      const { error } = await db.from('visitas').update(reg).eq('id', id);
+      if (error) { aviso(`Não salvou a formatação: ${error.message}`, 'erro'); return; }
+    }
+  }
+
+  function virarBranca(linha) {
+    const b = document.createElement('div');
+    b.innerHTML = BRANCA; const nova = b.firstElementChild;
+    linha.replaceWith(nova);
+    ligarBranca(nova);
+    salvarDia(nova.closest('.doc-dia'));
+    return nova;
+  }
+
+  // ---------- linha em branco: escolher atendimento em aberto ----------
+  function fecharEscolha() { document.querySelector('.doc-escolha')?.remove(); }
+  function ligarBranca(b) {
+    b.addEventListener('click', () => abrirEscolha(b));
+    b.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); const dia = b.closest('.doc-dia'); fecharEscolha(); b.remove(); salvarDia(dia); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); abrirEscolha(b); }
+    });
+  }
+  function abrirEscolha(b) {
+    fecharEscolha();
+    const pop = document.createElement('div');
+    pop.className = 'doc-escolha';
+    pop.innerHTML = `
+      <input type="search" placeholder="Buscar atendimento em aberto…">
+      <div class="doc-escolha-lista"></div>
+      <div class="doc-escolha-acoes"><button class="btn btn-compacto" data-a="escrever">Escrever outra coisa</button><button class="btn btn-compacto" data-a="apagar">Apagar linha</button><button class="btn btn-leve btn-compacto" data-a="fechar">Deixar em branco</button></div>`;
+    b.after(pop);
+    const lista = pop.querySelector('.doc-escolha-lista');
+    const desenhar = () => {
+      const q = semAc(pop.querySelector('input').value);
+      const itens = aAgendar().filter((c) => !q || q.split(/\s+/).every((p) => semAc(`${c.unidade} ${c.sigla} ${c.empreendimento} ${c.descricao} ${c.codigo}`).includes(p)));
+      lista.innerHTML = itens.map((c) => `<button data-c="${c.id}"><b>${esc(/^cond/i.test(c.unidade) ? 'Cond.' : c.unidade)} ${esc(c.sigla)}</b> – ${esc(c.descricao)}</button>`).join('') || '<p class="vazio">Nenhum atendimento em aberto sem agenda.</p>';
+      lista.querySelectorAll('[data-c]').forEach((x) => x.addEventListener('click', () => escolher(b, abertos.find((c) => c.id === Number(x.dataset.c)))));
+    };
+    pop.querySelector('input').addEventListener('input', desenhar);
+    pop.querySelector('input').addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { fecharEscolha(); b.focus(); } });
+    pop.querySelector('[data-a=fechar]').addEventListener('click', fecharEscolha);
+    pop.querySelector('[data-a=apagar]').addEventListener('click', () => { const dia = b.closest('.doc-dia'); fecharEscolha(); b.remove(); salvarDia(dia); });
+    pop.querySelector('[data-a=escrever]').addEventListener('click', () => {
+      fecharEscolha();
+      const d = document.createElement('div');
+      d.className = 'doc-linha st-pretendida nova';
+      d.innerHTML = '<span class="doc-ponto vazio"></span><div class="doc-texto" contenteditable="true" spellcheck="false"></div>';
+      b.replaceWith(d); ligar(d); d.querySelector('.doc-texto').focus();
+    });
+    desenhar();
+    pop.querySelector('input').focus();
+  }
+  async function escolher(b, c) {
+    fecharEscolha();
+    const dia = b.closest('.doc-dia');
+    const { data, error } = await db.from('visitas').insert({ chamado_id: c.id, local_id: c.local_id, descricao: c.descricao, data: dia.dataset.dia, turno: 'Sem horário', status: 'pretendida' }).select().single();
+    if (error) { aviso(`Não salvou: ${error.message}`, 'erro'); return; }
+    await acompanharChamado(c, 'pretendida');
+    comVisita.add(c.id);
+    const nv = { ...data, visita_equipes: [] };
+    await completarVisitas([nv]);
+    visitas.push(nv);
+    const tmp = document.createElement('div'); tmp.innerHTML = linhaHtml(nv);
+    const linha = tmp.firstElementChild;
+    b.replaceWith(linha); ligar(linha);
+    await salvarDia(dia);
+    limparCache('chamados');
+    aviso(`${c.unidade} ${c.sigla} na agenda. Complete horário e equipe na linha.`);
+    const t = linha.querySelector('.doc-texto'); t.focus();
   }
 
   // ---------- eventos ----------
@@ -205,7 +301,9 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
     ligar(d);
     return d;
   }
-  caixa.querySelectorAll('.doc-linha').forEach(ligar);
+  caixa.querySelectorAll('.doc-linha:not(.doc-branca)').forEach(ligar);
+  caixa.querySelectorAll('.doc-branca').forEach(ligarBranca);
+  if (!window.__docEscolha) { window.__docEscolha = true; document.addEventListener('mousedown', (ev) => { if (!ev.target.closest('.doc-escolha, .doc-branca')) document.querySelector('.doc-escolha')?.remove(); }); }
   caixa.querySelectorAll('.doc-add').forEach((b) => b.addEventListener('click', () => novaLinha(b.closest('.doc-dia')).querySelector('.doc-texto').focus()));
   caixa.querySelector('#doc-word').addEventListener('click', async (ev) => {
     const botao = ev.currentTarget; botao.disabled = true;
