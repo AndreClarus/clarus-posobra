@@ -643,3 +643,4 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 @media (max-width: 760px) { .ab-topo .legenda-2linhas { grid-template-columns: repeat(2, auto); } }
 .ab-topo { flex-wrap: nowrap; } .ab-topo .ab-acoes { flex-direction: column; gap: 4px; } .ab-topo .ab-acoes .btn-compacto { min-height: 26px; padding: 2px 12px; justify-content: center; } @media (max-width: 1100px) { .ab-topo { flex-wrap: wrap; } }
 .ab-topo { flex-wrap: wrap; } .ab-resumo { flex-wrap: nowrap; } .ab-topo .legenda-2linhas .legenda-item { white-space: nowrap; } .ab-topo .ab-acoes { margin-left: auto; }
+.ab-topo .ab-acoes { display: grid; grid-template-columns: auto auto; } .ab-topo .ab-acoes .btn-primario { grid-column: 1 / -1; }

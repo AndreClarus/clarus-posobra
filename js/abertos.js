@@ -16,6 +16,7 @@ export async function telaAbertos(el) {
       <div id="a-legenda" class="legenda legenda-2linhas"></div>
       <span class="ab-acoes">
         <button id="a-excel" class="btn btn-compacto" title="Exportar para Excel">Excel</button>
+        <button id="a-larguras" class="btn btn-leve btn-compacto" title="Voltar as larguras das colunas ao padrão">↺</button>
         <a href="#/novo" class="btn btn-primario btn-compacto">+ Novo</a>
       </span>
     </div>
@@ -60,9 +61,14 @@ export async function telaAbertos(el) {
 
   const celular = ehCelular();
   // largura das colunas na proporção definida pelo usuário (12/12), ajustada à largura da tela
-  const PROPORCAO = [60, 120, 95, 105, 450, 130, 170, 100, 190, 95, 85, 125];
-  const TOTAL_P = PROPORCAO.reduce((a, b) => a + b, 0);
-  const largura = (p) => Math.max(44, Math.floor(((el.querySelector('#a-tabela').clientWidth || 1200) - 24) * p / TOTAL_P));
+  const PADRAO = [60, 120, 95, 105, 450, 130, 170, 100, 190, 95, 85, 125];
+  let PROPORCAO = PADRAO;
+  try {
+    const { data: pref } = await db.from('preferencias').select('valor').eq('chave', 'abertos.colunas').maybeSingle();
+    if (Array.isArray(pref?.valor) && pref.valor.length === PADRAO.length) PROPORCAO = pref.valor;
+  } catch { /* sem preferência salva */ }
+  const totalP = () => PROPORCAO.reduce((a, b) => a + b, 0);
+  const largura = (p) => Math.max(44, Math.floor(((el.querySelector('#a-tabela').clientWidth || 1200) - 24) * p / totalP()));
   // a tabela ocupa todo o espaço que sobra na tela
   function alturaTabela() {
     const topo = el.querySelector('#a-tabela').getBoundingClientRect().top + window.scrollY;
@@ -74,6 +80,7 @@ export async function telaAbertos(el) {
     data: dados,
     index: 'id',
     layout: 'fitColumns',
+    resizableColumnFit: true,
     height: alturaTabela(),
     responsiveLayout: celular ? 'collapse' : false,
     placeholder: 'Nenhum atendimento em aberto',
@@ -89,23 +96,39 @@ export async function telaAbertos(el) {
       row.getElement().style.color = st.texto;
     },
     columns: [
-      { title: 'Obra', field: 'sigla', width: largura(60), hozAlign: 'center', headerHozAlign: 'center' },
-      { title: 'Unid.', field: 'unidade', width: largura(120), hozAlign: 'center', headerHozAlign: 'center' },
-      { title: 'Cliente', field: 'cliente', width: largura(95), editor: 'input', responsive: 2 },
-      { title: 'Recebido', field: 'data_recebimento', width: largura(105), editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
-      { title: 'Ocorrência', field: 'descricao', width: largura(450), editor: 'textarea', formatter: 'textarea' },
-      { title: 'Categoria', field: 'categoria', width: largura(130), editor: 'list', editorParams: { values: categorias.map((c) => c.nome), autocomplete: true }, responsive: 3 },
-      { title: 'Status', field: 'status', width: largura(170), editor: 'list',
+      { title: 'Obra', field: 'sigla', width: largura(PROPORCAO[0]), hozAlign: 'center', headerHozAlign: 'center' },
+      { title: 'Unid.', field: 'unidade', width: largura(PROPORCAO[1]), hozAlign: 'center', headerHozAlign: 'center' },
+      { title: 'Cliente', field: 'cliente', width: largura(PROPORCAO[2]), editor: 'input', responsive: 2 },
+      { title: 'Recebido', field: 'data_recebimento', width: largura(PROPORCAO[3]), editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
+      { title: 'Ocorrência', field: 'descricao', width: largura(PROPORCAO[4]), editor: 'textarea', formatter: 'textarea' },
+      { title: 'Categoria', field: 'categoria', width: largura(PROPORCAO[5]), editor: 'list', editorParams: { values: categorias.map((c) => c.nome), autocomplete: true }, responsive: 3 },
+      { title: 'Status', field: 'status', width: largura(PROPORCAO[6]), editor: 'list',
         editorParams: { values: Object.fromEntries(Object.entries(STATUS).filter(([k]) => k !== 'concluido').map(([k, v]) => [k, v.nome])) },
         formatter: (c) => seloStatus(c.getValue()) },
-      { title: 'Terceiro', field: 'terceiro', width: largura(100), editor: 'list', editorParams: { values: ['', ...terceiros.map((t) => t.nome)], autocomplete: true }, responsive: 2 },
-      { title: 'Observação', field: 'observacao', width: largura(190), editor: 'input', responsive: 2 },
-      { title: 'Visita', field: 'visita', width: largura(95), formatter: (c) => (c.getValue() ? dataBR(c.getValue()) : '<span class="link-celula">agendar</span>'), responsive: 3,
+      { title: 'Terceiro', field: 'terceiro', width: largura(PROPORCAO[7]), editor: 'list', editorParams: { values: ['', ...terceiros.map((t) => t.nome)], autocomplete: true }, responsive: 2 },
+      { title: 'Observação', field: 'observacao', width: largura(PROPORCAO[8]), editor: 'input', responsive: 2 },
+      { title: 'Visita', field: 'visita', width: largura(PROPORCAO[9]), formatter: (c) => (c.getValue() ? dataBR(c.getValue()) : '<span class="link-celula">agendar</span>'), responsive: 3,
         cellClick: (e, c) => { if (!c.getValue()) abrirVisita({ chamado: c.getRow().getData() }, recarregar); else location.hash = '#/agenda'; } },
-      { title: '', field: 'id', width: largura(85), headerSort: false, hozAlign: 'center', formatter: () => '<button class="btn btn-mini">Concluir</button>',
+      { title: '', field: 'id', width: largura(PROPORCAO[10]), headerSort: false, hozAlign: 'center', formatter: () => '<button class="btn btn-mini">Concluir</button>',
         cellClick: (e, c) => { if (e.target.closest('button')) concluir(c.getRow().getData(), recarregar); } },
-      { title: 'Código', field: 'codigo', width: largura(125), cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
+      { title: 'Código', field: 'codigo', width: largura(PROPORCAO[11]), cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
     ],
+  });
+
+  // usuário arrastou a borda de uma coluna: guarda a nova proporção (vale em qualquer computador)
+  let esperaPref;
+  tabela.on('columnResized', () => {
+    clearTimeout(esperaPref);
+    esperaPref = setTimeout(async () => {
+      PROPORCAO = tabela.getColumns().slice(0, PADRAO.length).map((c) => Math.round(c.getWidth()));
+      const { error } = await db.from('preferencias').upsert({ chave: 'abertos.colunas', valor: PROPORCAO, atualizado_em: new Date().toISOString() });
+      if (error) aviso(`Não salvou as larguras: ${error.message}`, 'erro'); else aviso('Larguras salvas');
+    }, 400);
+  });
+  el.querySelector('#a-larguras').addEventListener('click', async () => {
+    PROPORCAO = PADRAO;
+    await db.from('preferencias').delete().eq('chave', 'abertos.colunas');
+    ajustar(); aviso('Larguras voltaram ao padrão');
   });
 
   const ajustar = () => {
