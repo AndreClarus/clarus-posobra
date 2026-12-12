@@ -663,3 +663,4 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 /* Visita: fotos e vídeos */
 .visita-anexos .anexos { margin-bottom: 8px; }
 .escolher-arquivos { cursor: pointer; display: inline-flex; }
+.visita-anexos .anexos > p { grid-column: 1 / -1; margin: 4px 0; } .visita-anexos .escolher-arquivos { width: auto; }
