@@ -659,3 +659,7 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 .doc-linha.cai-depois { box-shadow: inset 0 -2px 0 var(--laranja); }
 .doc-dia.cai-fim .doc-add { opacity: 1; color: var(--laranja-2); box-shadow: inset 0 2px 0 var(--laranja); }
 @media (hover: none) { .doc-alca { opacity: 1; } }
+
+/* Visita: fotos e vídeos */
+.visita-anexos .anexos { margin-bottom: 8px; }
+.escolher-arquivos { cursor: pointer; display: inline-flex; }

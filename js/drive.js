@@ -83,12 +83,13 @@ async function reduzirFoto(arquivo) {
 }
 
 // Envia os arquivos para Pós-Obra (sistema)/Obra/Unidade/Código e registra no banco
-export async function enviarAnexos(chamado, arquivos, fase = 'abertura', progresso = () => {}) {
+export async function enviarAnexos(chamado, arquivos, fase = 'abertura', progresso = () => {}, { visitaId = null, dataVisita = '' } = {}) {
   await conectarDrive();
   const raiz = await pasta(PASTA_RAIZ);
-  const obra = await pasta(chamado.empreendimento, raiz);
-  const unid = await pasta(String(chamado.unidade), obra);
-  const destino = await pasta(chamado.codigo, unid);
+  const obra = await pasta(chamado.empreendimento || 'Agenda', raiz);
+  const unid = await pasta(String(chamado.unidade || 'Outros'), obra);
+  // atendimento: pasta com o código; compromisso só da agenda: pasta "Agenda AAAA-MM-DD"
+  const destino = await pasta(chamado.codigo || `Agenda ${dataVisita}`, unid);
   const enviados = [];
   for (const [i, original] of [...arquivos].entries()) {
     progresso(`Enviando ${i + 1} de ${arquivos.length}…`);
@@ -101,7 +102,7 @@ export async function enviarAnexos(chamado, arquivos, fase = 'abertura', progres
     const r = await (await api(inicio.headers.get('Location'), { method: 'PUT', body: arq })).json();
     const tipo = arq.type.startsWith('video/') ? 'video' : arq.type.startsWith('image/') ? 'foto' : 'documento';
     const { data, error } = await db.from('anexos').insert({
-      chamado_id: chamado.id, tipo, fase, nome: arq.name, drive_file_id: r.id, tamanho_bytes: Number(r.size) || arq.size,
+      chamado_id: chamado.id || null, visita_id: visitaId, tipo, fase, nome: arq.name, drive_file_id: r.id, tamanho_bytes: Number(r.size) || arq.size,
     }).select().single();
     if (error) throw error;
     enviados.push(data);

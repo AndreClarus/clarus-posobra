@@ -11,6 +11,7 @@ const ordem = (v) => v.hora || (v.turno === 'Manhã' ? '07:00' : v.turno === 'Ta
 const horaTxt = (v) => (v.hora ? v.hora.slice(0, 5).replace(':', 'h') : v.turno && v.turno !== 'Sem horário' ? v.turno : 'Sem horário');
 const unid = (u) => (/^cond/i.test(u || '') ? 'Condomínio' : u);
 const tamanho = (b) => (!b ? '' : b > 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.round(b / 1024)} KB`);
+const doVisita = (a, v) => a.visita_id === v.id || (a.chamado_id != null && a.chamado_id === v.chamado_id);
 const LIMITE_MB = 60; // acima disso o WhatsApp costuma recusar o compartilhamento
 
 /**
@@ -81,7 +82,9 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     const { completarVisitas } = await import('./visita.js');
     await completarVisitas(vs);
     const ids = [...new Set(vs.map((v) => v.chamado_id).filter(Boolean))];
-    const an = ids.length ? await db.from('anexos').select('id,chamado_id,tipo,nome,drive_file_id,tamanho_bytes,fase').in('chamado_id', ids).is('excluido_em', null).neq('fase', 'conclusao').order('criado_em') : { data: [] };
+    const vids = vs.map((v) => v.id);
+    const filtroAn = [ids.length ? `chamado_id.in.(${ids.join(',')})` : '', vids.length ? `visita_id.in.(${vids.join(',')})` : ''].filter(Boolean).join(',');
+    const an = filtroAn ? await db.from('anexos').select('id,chamado_id,visita_id,tipo,nome,drive_file_id,tamanho_bytes,fase').or(filtroAn).is('excluido_em', null).neq('fase', 'conclusao').order('criado_em') : { data: [] };
     visitas = vs.filter((v) => v.chamado).sort((a, b) => (a.ordem ?? 9999) - (b.ordem ?? 9999) || ordem(a).localeCompare(ordem(b)));
     anexos = (an.data || []).filter((a) => a.tipo === 'foto' || a.tipo === 'video');
     est.marcadas = new Set(visitas.map((v) => v.id));
@@ -106,7 +109,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
       if (eq && !est.equipe) linhas.push(`👷 ${eq}`);
       if (est.telefone && c.telefone) linhas.push(`📞 ${c.telefone}${c.cliente ? ` (${c.cliente})` : ''}`);
       if (v.observacao) linhas.push(`📝 ${v.observacao}`);
-      const n = anexos.filter((a) => a.chamado_id === c.id && est.anexosMarcados.has(a.id)).length;
+      const n = anexos.filter((a) => doVisita(a, v) && est.anexosMarcados.has(a.id)).length;
       if (n) linhas.push(`📎 ${n} ${n === 1 ? 'arquivo' : 'arquivos'} (${unid(c.unidade)} ${c.sigla})`);
       return '\n'.repeat(v.espaco_antes || 0) + linhas.join('\n');
     });
@@ -118,9 +121,9 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
       <label class="opcao msg-item"><input type="checkbox" data-v="${v.id}" ${est.marcadas.has(v.id) ? 'checked' : ''}>
         <span><b>${horaTxt(v)} · ${esc(unid(v.chamado.unidade))} ${esc(v.chamado.sigla)}</b> ${esc(v.chamado.descricao)}</span></label>`).join('')
       : '<p class="vazio">Nenhuma visita neste dia.</p>';
-    const visiveis = anexos.filter((a) => visitas.some((v) => est.marcadas.has(v.id) && v.chamado_id === a.chamado_id));
+    const visiveis = anexos.filter((a) => visitas.some((v) => est.marcadas.has(v.id) && doVisita(a, v)));
     $('#m-anexos').innerHTML = visiveis.length ? visiveis.map((a) => {
-      const c = visitas.find((v) => v.chamado_id === a.chamado_id).chamado;
+      const c = visitas.find((v) => doVisita(a, v)).chamado;
       return `<label class="opcao msg-item"><input type="checkbox" data-a="${a.id}" ${est.anexosMarcados.has(a.id) ? 'checked' : ''}>
         <span>${a.tipo === 'video' ? '🎬' : '📷'} ${esc(unid(c.unidade))} ${esc(c.sigla)} · ${esc(a.nome)} <small class="suave">${tamanho(a.tamanho_bytes)}</small></span></label>`;
     }).join('') : '<p class="vazio">Nenhum arquivo nesses atendimentos.</p>';
@@ -131,7 +134,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
 
   // ---------- arquivos ----------
   async function arquivosEscolhidos() {
-    const lista = anexos.filter((a) => est.anexosMarcados.has(a.id) && visitas.some((v) => est.marcadas.has(v.id) && v.chamado_id === a.chamado_id));
+    const lista = anexos.filter((a) => est.anexosMarcados.has(a.id) && visitas.some((v) => est.marcadas.has(v.id) && doVisita(a, v)));
     if (!lista.length) return [];
     const total = lista.reduce((s, a) => s + (a.tamanho_bytes || 0), 0);
     if (total > LIMITE_MB * 1048576 && !confirm(`Os arquivos somam ${tamanho(total)}. O WhatsApp pode recusar. Continuar mesmo assim?`)) return null;
@@ -140,7 +143,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     const files = [];
     for (const [i, a] of lista.entries()) {
       status(`Baixando arquivo ${i + 1} de ${lista.length} do Drive…`);
-      const c = visitas.find((v) => v.chamado_id === a.chamado_id).chamado;
+      const c = visitas.find((v) => doVisita(a, v)).chamado;
       const base = `${unid(c.unidade)} ${c.sigla}`;
       cont[base] = (cont[base] || 0) + 1;
       const blob = await baixarArquivo(a.drive_file_id);

@@ -86,6 +86,12 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
       </div>
       <select name="terc"><option value="">+ Terceiro (opcional)</option>${terceiros.map((e) => `<option value="${e.id}" ${escolhidas.has(e.id) ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select>
     </fieldset>
+    <fieldset class="visita-anexos">
+      <legend>Fotos e vídeos</legend>
+      <div class="anexos" id="v-anexos"><p class="suave">${visita ? 'Carregando…' : 'Nenhum arquivo.'}</p></div>
+      <label class="btn btn-compacto escolher-arquivos">+ Adicionar fotos e vídeos<input type="file" name="arquivos" accept="image/*,video/*" multiple hidden></label>
+      <span class="suave" id="v-novos"></span>
+    </fieldset>
     <p class="erro" hidden></p>
     <div class="modal-acoes modal-acoes-espalhadas">
       ${visita ? '<button type="button" class="btn" data-acao="excluir">Excluir visita</button>' : '<span></span>'}
@@ -101,6 +107,26 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
   const f = modal.querySelector('form');
   const fechar = () => modal.remove();
   modal.querySelector('[data-acao=cancelar]').addEventListener('click', fechar);
+
+  // ---------- fotos e vídeos da visita ----------
+  let novos = [];
+  const mostrarNovos = () => { f.querySelector('#v-novos').textContent = novos.length ? `${novos.length} arquivo(s) para enviar ao salvar` : ''; };
+  f.arquivos.addEventListener('change', () => { novos = [...novos, ...f.arquivos.files]; f.arquivos.value = ''; mostrarNovos(); });
+  modal.addEventListener('paste', (ev) => {
+    const fs = [...(ev.clipboardData?.files || [])].filter((x) => /^(image|video)\//.test(x.type));
+    if (fs.length) { ev.preventDefault(); novos = [...novos, ...fs]; mostrarNovos(); }
+  });
+  if (visita) {
+    (async () => {
+      const filtro = chamado.id ? `visita_id.eq.${visita.id},chamado_id.eq.${chamado.id}` : `visita_id.eq.${visita.id}`;
+      const { data: an } = await db.from('anexos').select('*').or(filtro).is('excluido_em', null).order('criado_em');
+      const caixa = f.querySelector('#v-anexos');
+      if (!an?.length) { caixa.innerHTML = '<p class="suave">Nenhum arquivo.</p>'; return; }
+      const { driveConectado, urlArquivo, linkDrive } = await import('./drive.js');
+      caixa.innerHTML = an.map((a) => `<a class="anexo ${driveConectado() ? '' : 'anexo-icone'}" href="${linkDrive(a.drive_file_id)}" target="_blank" data-arquivo="${a.drive_file_id}" data-tipo="${a.tipo}" title="${esc(a.nome)}">${a.tipo === 'video' ? '<span class="anexo-video">▶ vídeo</span>' : '🖼'}</a>`).join('');
+      if (driveConectado()) caixa.querySelectorAll('[data-tipo=foto]').forEach(async (el) => { try { el.innerHTML = `<img src="${await urlArquivo(el.dataset.arquivo)}" alt="">`; } catch { /* sem miniatura */ } });
+    })();
+  }
 
   modal.querySelector('[data-acao=excluir]')?.addEventListener('click', async () => {
     if (!confirm('Excluir esta visita da agenda?')) return;
@@ -141,6 +167,14 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
     await db.from('visita_equipes').delete().eq('visita_id', r.data.id);
     if (eqs.length) await db.from('visita_equipes').insert(eqs.map((equipe_id) => ({ visita_id: r.data.id, equipe_id })));
     await acompanharChamado(chamado, reg.status);
+    if (novos.length) {
+      const botao = f.querySelector('[type=submit]'); botao.disabled = true;
+      try {
+        const { enviarAnexos } = await import('./drive.js');
+        await enviarAnexos(chamado, novos, chamado.id ? 'execucao' : 'abertura', (t) => { botao.textContent = t || 'Salvar'; }, { visitaId: r.data.id, dataVisita: reg.data });
+        aviso(`${novos.length} arquivo(s) enviado(s)`);
+      } catch (e) { aviso(`Visita salva, mas os arquivos não foram enviados: ${e.message}`, 'erro'); }
+    }
     fechar();
     limparCache('chamados');
     aviso(visita ? 'Visita atualizada' : 'Visita agendada');
