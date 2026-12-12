@@ -91,6 +91,7 @@ async function wordAgenda(ano, mes, nomeEquipe) {
         runs.push(new TextRun({ text: ` (${v.observacao || 'falta acabamento'})`, color: '00B050' }));
       } else if (eq) runs.push(new TextRun({ text: ` (${eq})`, color: cor }));
       filhos.push(new Paragraph({ children: runs }));
+      for (let i = 0; i < (v.espaco_depois || 0); i++) filhos.push(new Paragraph({ children: [] }));
     });
     linhas.push(new TableRow({ height: { value: 524, rule: 'atLeast' }, children: [new TableCell({ width: { size: 9215, type: WidthType.DXA }, children: filhos })] }));
   }

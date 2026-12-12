@@ -88,7 +88,7 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
       ${dias.map(([k, vs]) => { const d = deIso(k); return `
         <div class="doc-dia" data-dia="${k}">
           <div class="doc-data">${k.slice(8, 10)}/${k.slice(5, 7)}/${k.slice(0, 4)} (${DIAS[d.getDay()]})</div>
-          ${vs.map((v) => BRANCA.repeat(v.espaco_antes || 0) + linhaHtml(v)).join('')}
+          ${vs.map((v) => BRANCA.repeat(v.espaco_antes || 0) + linhaHtml(v) + BRANCA.repeat(v.espaco_depois || 0)).join('')}
           <button class="doc-add" title="Adicionar linha neste dia">+ linha</button>
         </div>`; }).join('')}
     </div>`;
@@ -126,6 +126,7 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
   async function salvar(linha) {
     const el = linha.querySelector('.doc-texto');
     const texto = el.innerText.replace(/\n/g, ' ').trim();
+    if (!texto && !linha.dataset.id) { virarBranca(linha); return; }
     if (texto === (linha.dataset.original || '')) return;
     const id = Number(linha.dataset.id) || null;
     const v = id ? visitas.find((x) => x.id === id) : null;
@@ -178,7 +179,7 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
 
   // ordem das linhas e linhas em branco do dia: grava ordem e espaco_antes de cada visita
   async function salvarDia(diaEl) {
-    let brancas = 0, pos = 0;
+    let brancas = 0, pos = 0, ultimo = null;
     const mudar = [];
     diaEl.querySelectorAll('.doc-linha').forEach((l) => {
       if (l.classList.contains('doc-branca')) { brancas += 1; return; }
@@ -186,9 +187,16 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
       if (!id) return;
       const v = visitas.find((x) => x.id === id);
       pos += 1;
-      if (v && (v.ordem !== pos || (v.espaco_antes || 0) !== brancas)) { mudar.push([id, { ordem: pos, espaco_antes: brancas }]); v.ordem = pos; v.espaco_antes = brancas; }
+      if (v && (v.ordem !== pos || (v.espaco_antes || 0) !== brancas || (v.espaco_depois || 0) !== 0)) { mudar.push([id, { ordem: pos, espaco_antes: brancas, espaco_depois: 0 }]); v.ordem = pos; v.espaco_antes = brancas; v.espaco_depois = 0; }
       brancas = 0;
+      ultimo = v;
     });
+    // linhas em branco no fim do dia ficam guardadas na última visita
+    if (brancas && ultimo) {
+      const i = mudar.findIndex(([id]) => id === ultimo.id);
+      if (i >= 0) mudar[i][1].espaco_depois = brancas; else mudar.push([ultimo.id, { espaco_depois: brancas }]);
+      ultimo.espaco_depois = brancas;
+    }
     for (const [id, reg] of mudar) {
       const { error } = await db.from('visitas').update(reg).eq('id', id);
       if (error) { aviso(`Não salvou a formatação: ${error.message}`, 'erro'); return; }
