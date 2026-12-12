@@ -61,12 +61,11 @@ export async function telaAbertos(el) {
 
   const celular = ehCelular();
   // largura das colunas na proporção definida pelo usuário (12/12), ajustada à largura da tela
-  const PADRAO = [60, 120, 95, 105, 450, 170, 100, 190, 95, 85, 125];
+  const PADRAO = [60, 120, 95, 105, 450, 95, 85, 110, 170, 125];
   let PROPORCAO = PADRAO;
   try {
-    const { data: pref } = await db.from('preferencias').select('valor').eq('chave', 'abertos.colunas').maybeSingle();
-    let v = pref?.valor;
-    if (Array.isArray(v) && v.length === 12) v = v.filter((_, i) => i !== 5); // coluna Categoria saiu (12/12)
+    const { data: pref } = await db.from('preferencias').select('valor').eq('chave', 'abertos.colunas.v2').maybeSingle();
+    const v = pref?.valor;
     if (Array.isArray(v) && v.length === PADRAO.length) PROPORCAO = v;
   } catch { /* sem preferência salva */ }
   const totalP = () => PROPORCAO.reduce((a, b) => a + b, 0);
@@ -101,18 +100,17 @@ export async function telaAbertos(el) {
       { title: 'Obra', field: 'sigla', width: largura(PROPORCAO[0]), hozAlign: 'center', headerHozAlign: 'center' },
       { title: 'Unid.', field: 'unidade', width: largura(PROPORCAO[1]), hozAlign: 'center', headerHozAlign: 'center' },
       { title: 'Cliente', field: 'cliente', width: largura(PROPORCAO[2]), editor: 'input', responsive: 2 },
-      { title: 'Recebido', field: 'data_recebimento', width: largura(PROPORCAO[3]), editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
+      { title: 'Data', field: 'data_recebimento', width: largura(PROPORCAO[3]), editor: 'date', formatter: (c) => dataBR(c.getValue()), responsive: 3 },
       { title: 'Ocorrência', field: 'descricao', width: largura(PROPORCAO[4]), editor: 'textarea', formatter: 'textarea' },
-      { title: 'Status', field: 'status', width: largura(PROPORCAO[5]), editor: 'list',
+      { title: 'Visita', field: 'visita', width: largura(PROPORCAO[5]), formatter: (c) => (c.getValue() ? dataBR(c.getValue()) : '<span class="link-celula">agendar</span>'), responsive: 3,
+        cellClick: (e, c) => { if (!c.getValue()) abrirVisita({ chamado: c.getRow().getData() }, recarregar); else location.hash = '#/agenda'; } },
+      { title: '', field: 'id', width: largura(PROPORCAO[6]), headerSort: false, hozAlign: 'center', formatter: () => '<button class="btn btn-mini">Concluir</button>',
+        cellClick: (e, c) => { if (e.target.closest('button')) concluir(c.getRow().getData(), recarregar); } },
+      { title: 'Terceiro', field: 'terceiro', width: largura(PROPORCAO[7]), editor: 'list', editorParams: { values: ['', ...terceiros.map((t) => t.nome)], autocomplete: true }, responsive: 2 },
+      { title: 'Status', field: 'status', width: largura(PROPORCAO[8]), editor: 'list',
         editorParams: { values: Object.fromEntries(Object.entries(STATUS).filter(([k]) => k !== 'concluido').map(([k, v]) => [k, v.nome])) },
         formatter: (c) => seloStatus(c.getValue()) },
-      { title: 'Terceiro', field: 'terceiro', width: largura(PROPORCAO[6]), editor: 'list', editorParams: { values: ['', ...terceiros.map((t) => t.nome)], autocomplete: true }, responsive: 2 },
-      { title: 'Observação', field: 'observacao', width: largura(PROPORCAO[7]), editor: 'input', responsive: 2 },
-      { title: 'Visita', field: 'visita', width: largura(PROPORCAO[8]), formatter: (c) => (c.getValue() ? dataBR(c.getValue()) : '<span class="link-celula">agendar</span>'), responsive: 3,
-        cellClick: (e, c) => { if (!c.getValue()) abrirVisita({ chamado: c.getRow().getData() }, recarregar); else location.hash = '#/agenda'; } },
-      { title: '', field: 'id', width: largura(PROPORCAO[9]), headerSort: false, hozAlign: 'center', formatter: () => '<button class="btn btn-mini">Concluir</button>',
-        cellClick: (e, c) => { if (e.target.closest('button')) concluir(c.getRow().getData(), recarregar); } },
-      { title: 'Código', field: 'codigo', width: largura(PROPORCAO[10]), cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
+      { title: 'Código', field: 'codigo', width: largura(PROPORCAO[9]), cssClass: 'link-celula', cellClick: (e, c) => abrirChamado(c.getRow().getData().id, recarregar) },
     ],
   });
 
@@ -122,13 +120,13 @@ export async function telaAbertos(el) {
     clearTimeout(esperaPref);
     esperaPref = setTimeout(async () => {
       PROPORCAO = tabela.getColumns().slice(0, PADRAO.length).map((c) => Math.round(c.getWidth()));
-      const { error } = await db.from('preferencias').upsert({ chave: 'abertos.colunas', valor: PROPORCAO, atualizado_em: new Date().toISOString() });
+      const { error } = await db.from('preferencias').upsert({ chave: 'abertos.colunas.v2', valor: PROPORCAO, atualizado_em: new Date().toISOString() });
       if (error) aviso(`Não salvou as larguras: ${error.message}`, 'erro'); else aviso('Larguras salvas');
     }, 400);
   });
   el.querySelector('#a-larguras').addEventListener('click', async () => {
     PROPORCAO = PADRAO;
-    await db.from('preferencias').delete().eq('chave', 'abertos.colunas');
+    await db.from('preferencias').delete().eq('chave', 'abertos.colunas.v2');
     ajustar(); aviso('Larguras voltaram ao padrão');
   });
 
