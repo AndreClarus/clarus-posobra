@@ -515,3 +515,26 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--laranja-bor
 #a-tabela .tabulator-group { min-height: 0; height: 14px; padding: 0; background: var(--fundo); border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); cursor: default; }
 #a-tabela .tabulator-group .tabulator-arrow, #a-tabela .tabulator-group span { display: none; }
 #a-tabela .tabulator-group.tabulator-group-visible:first-child { display: none; }
+
+/* Agenda compacta: grade ocupa a tela */
+.agenda .agenda-topo { gap: 6px 10px; margin-bottom: 10px; }
+.agenda .agenda-topo h1 { font-size: 1.2rem; min-width: 0; margin-right: 4px; }
+.agenda .agenda-nav .btn { min-height: 32px; padding: 4px 10px; }
+.agenda .agenda-topo select { min-height: 32px; padding: 4px 8px; font-size: .84rem; max-width: 190px; }
+.agenda .segmentado { order: 10; }
+.agenda .segmentado button { padding: 4px 12px; font-size: .85rem; }
+.agenda .legenda-agenda { order: 9; margin-left: auto; font-size: .75rem; gap: 8px; }
+.agenda .agenda-corpo { grid-template-columns: 1fr 240px; gap: 10px; }
+.agenda-semana .dia { min-height: calc(100vh - 92px); }
+.agenda-mes { grid-auto-rows: minmax(calc((100vh - 120px) / 6), auto); }
+.agenda-mes .cab-dia { height: auto; }
+.agenda-dia .coluna-equipe, .agenda-dia .vazio-dia { min-height: calc(100vh - 92px); }
+.agenda .agenda-pendentes { top: 12px; max-height: calc(100vh - 92px); }
+@media (max-width: 760px) {
+  .agenda-semana .dia, .agenda-dia .coluna-equipe, .agenda-dia .vazio-dia { min-height: 0; }
+  .agenda-mes { grid-auto-rows: auto; }
+  .agenda .agenda-topo select { max-width: none; flex: 1 1 45%; }
+  .agenda .legenda-agenda { margin-left: 0; }
+}
+.agenda .segmentado { margin-left: 0; }
+.agenda-mes { grid-template-rows: auto; }
