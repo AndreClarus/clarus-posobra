@@ -20,13 +20,6 @@ export async function telaAbertos(el) {
     </div>
     <div class="filtros filtros-compactos">
       <div id="a-legenda" class="legenda"></div>
-      <input id="a-busca" type="search" placeholder="Buscar unidade, cliente, problema…">
-      <select id="a-obra"><option value="">Empreendimento</option></select>
-      <select id="a-cat"><option value="">Categoria</option></select>
-      <select id="a-terc"><option value="">Responsável</option></select>
-      <label class="periodo" title="Data de recebimento">De <input id="a-de" type="date"></label>
-      <label class="periodo">até <input id="a-ate" type="date"></label>
-      <button id="a-limpar" class="btn btn-leve btn-compacto">Limpar</button>
     </div>
     <div id="a-tabela" class="tabela" title=""></div>
   </section>`;
@@ -66,10 +59,6 @@ export async function telaAbertos(el) {
 
   const posObra = Object.fromEntries(emps.map((e, i) => [e.nome, i]));
   dados.sort((a, b) => (posObra[a.empreendimento] ?? 99) - (posObra[b.empreendimento] ?? 99) || ordemUnidade(a.unidade, b.unidade) || (a.data_recebimento || '').localeCompare(b.data_recebimento || ''));
-  const opcoes = (sel, valores) => { const s = el.querySelector(sel); valores.forEach((v) => s.add(new Option(v, v))); };
-  opcoes('#a-obra', emps.map((e) => e.nome));
-  opcoes('#a-cat', categorias.map((c) => c.nome));
-  opcoes('#a-terc', [...new Set(dados.map((d) => d.terceiro).filter(Boolean))].sort());
 
   const celular = ehCelular();
   // largura das colunas na proporção definida pelo usuário (12/12), ajustada à largura da tela
@@ -191,12 +180,7 @@ export async function telaAbertos(el) {
   }
 
   const filtrar = () => {
-    const busca = semAcento(el.querySelector('#a-busca').value).trim();
-    const obra = el.querySelector('#a-obra').value;
-    const cat = el.querySelector('#a-cat').value;
-    const terc = el.querySelector('#a-terc').value;
-    const de = el.querySelector('#a-de').value;
-    const ate = el.querySelector('#a-ate').value;
+    const busca = '', obra = '', cat = '', terc = '', de = '', ate = '';
     tabela.setFilter((d) => {
       if (filtroStatus && d.status !== filtroStatus) return false;
       if (filtroGrupo && (filtroGrupo[0] === 'lado' ? lado(d) : situacao(d)) !== filtroGrupo[1]) return false;
@@ -217,13 +201,6 @@ export async function telaAbertos(el) {
   tabela.on('dataFiltered', () => setTimeout(contar));
   tabela.on('tableBuilt', () => { contar(); desenharLegenda(); });
 
-  let espera;
-  el.querySelector('#a-busca').addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(filtrar, 200); });
-  el.querySelectorAll('.filtros select, .filtros input[type=date]').forEach((s) => s.addEventListener('change', filtrar));
-  el.querySelector('#a-limpar').addEventListener('click', () => {
-    el.querySelectorAll('.filtros select, .filtros input').forEach((i) => { i.value = ''; });
-    filtroStatus = ''; filtroGrupo = null; escondidos.clear(); desenharLegenda(); filtrar();
-  });
   el.querySelector('#a-excel').addEventListener('click', () => exportarExcel(tabela.getData('active')));
 }
 

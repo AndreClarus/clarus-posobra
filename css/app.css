@@ -633,3 +633,6 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 /* cantos arredondados no contorno de cada obra */
 #a-tabela .tabulator-group + .tabulator-row, #a-tabela .tabulator-table > .tabulator-row:first-child { border-top-left-radius: 8px; border-top-right-radius: 8px; }
 #a-tabela .tabulator-row:has(+ .tabulator-group), #a-tabela .tabulator-row:last-child { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+
+/* espaço entre obras sem nenhum traço */
+#a-tabela .tabulator-row.tabulator-group { box-shadow: none !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; }
