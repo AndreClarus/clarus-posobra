@@ -111,17 +111,17 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     const diaNome = DIAS[dt.getDay()].charAt(0).toUpperCase() + DIAS[dt.getDay()].slice(1);
     return `*${est.data.slice(8, 10)}/${est.data.slice(5, 7)}/${est.data.slice(0, 4)} (${diaNome})*${est.equipe ? ` – ${nomeEquipe[est.equipe]}` : ''}`;
   }
+  // Uma linha por visita, como no modo documento: *HHhMM – UNID SIGLA* – descrição senha# (Equipe)
   function blocoVisita(v) {
     const c = v.chamado;
-    const linhas = [`*${horaTxt(v)} – ${`${unid(c.unidade)} ${c.sigla}`.trim()}*`, c.descricao].filter(Boolean);
-    if (v.senha_fechadura) linhas.push(`Senha: ${v.senha_fechadura}`);
-    const eq = v.equipes.map((id) => nomeEquipe[id]).filter(Boolean).join(' / ');
-    if (eq && !est.equipe) linhas.push(`Equipe: ${eq}`);
-    if (est.telefone && c.telefone) linhas.push(`Tel.: ${c.telefone}${c.cliente ? ` (${c.cliente})` : ''}`);
-    if (v.observacao) linhas.push(`Obs.: ${v.observacao}`);
-    const n = anexosDa(v).length;
-    if (n) linhas.push(`Arquivos: ${n}`);
-    return linhas.join('\n');
+    const eq = v.equipes.map((id) => nomeEquipe[id]).filter(Boolean).join('/');
+    let t = `*${horaTxt(v)} – ${`${unid(c.unidade)} ${c.sigla}`.trim()}*`;
+    if (c.descricao) t += ` – ${c.descricao}`;
+    if (v.senha_fechadura) t += ` ${v.senha_fechadura}`;
+    if (eq && !est.equipe) t += ` (${eq})`;
+    if (v.observacao) t += ` _${v.observacao}_`;
+    if (est.telefone && c.telefone) t += ` – Tel. ${c.telefone}${c.cliente ? ` (${c.cliente})` : ''}`;
+    return t;
   }
   const anexosDa = (v) => anexos.filter((a) => doVisita(a, v) && est.anexosMarcados.has(a.id) && visitas.find((x) => doVisita(a, x)) === v);
   function montarTexto() {
@@ -129,7 +129,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     const titulo = tituloDia();
     if (!sel.length) return `${titulo}\n\nSem visitas.`;
     const blocos = sel.map((v) => '\n'.repeat(v.espaco_antes || 0) + blocoVisita(v));
-    return `${titulo}\n\n${blocos.join('\n\n')}`;
+    return `${titulo}\n\n${blocos.join('\n')}`;
   }
 
   const htmlColunas = modal.querySelector('.msg-colunas').innerHTML;
