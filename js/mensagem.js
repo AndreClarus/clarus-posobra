@@ -266,7 +266,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
         <span class="passo-acoes">${celularOuApp
           ? '<button class="btn btn-primario btn-compacto" data-enviar>Enviar</button>'
           : `<button class="btn btn-compacto" data-copiar>${i === 0 ? 'Copiar texto' : 'Copiar legenda'}</button>${podeCompartilhar && i > 0 ? '<button class="btn btn-compacto" data-enviar>Compartilhar</button>' : ''}`}</span>
-        ${!celularOuApp && p2.files.length ? `<span class="passo-midias">${p2.files.map((f, k) => `<span class="midia" draggable="true" data-arq="${k}" title="${f.type.startsWith('image') ? 'Arraste para a conversa ou clique para copiar' : 'Arraste para a conversa'}">${f.type.startsWith('image') ? `<img src="${URL.createObjectURL(f)}" alt="">` : '<span class="midia-video">▶ vídeo</span>'}</span>`).join('')}</span>` : ''}
+        ${!celularOuApp && p2.files.length ? `<span class="passo-midias">${p2.files.map((f, k) => `<span class="midia" draggable="true" data-arq="${k}" title="${f.type.startsWith('image') ? 'Arraste para a conversa ou clique para copiar' : 'Clique para baixar e arraste do ícone de downloads do Chrome'}">${f.type.startsWith('image') ? `<img src="${URL.createObjectURL(f)}" alt="">` : '<span class="midia-video">▶ vídeo</span>'}</span>`).join('')}</span>` : ''}
       </div>`).join('')}
       <div class="passos-rodape"><button class="btn btn-leve btn-compacto" data-acao="voltar">← Voltar ao texto</button>${celularOuApp ? '' : '<button class="btn btn-compacto" data-acao="abrir-web">Abrir o WhatsApp Web</button>'}</div>
     </div>`;
@@ -301,7 +301,14 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
         });
         m.addEventListener('dragend', () => { m.classList.add('enviada'); if ([...el.querySelectorAll('.midia')].every((x) => x.classList.contains('enviada'))) feito(el); });
         m.addEventListener('click', async () => {
-          if (!f.type.startsWith('image')) { aviso('Vídeo: arraste a miniatura para a conversa do WhatsApp Web.'); return; }
+          if (!f.type.startsWith('image')) {
+            // o navegador não deixa entregar vídeo direto ao WhatsApp Web: baixa e você arrasta do ícone de downloads do Chrome
+            const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+            m.classList.add('enviada');
+            legendaPendente = p2.texto;
+            aviso('Vídeo baixado. Clique no ícone de downloads do Chrome (canto superior direito) e arraste o vídeo para a conversa. Ao voltar para esta aba, a legenda fica copiada.');
+            return;
+          }
           try {
             const bmp = await createImageBitmap(f);
             const cv = Object.assign(document.createElement('canvas'), { width: bmp.width, height: bmp.height });
