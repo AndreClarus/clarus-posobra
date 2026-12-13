@@ -27,5 +27,12 @@ self.addEventListener('fetch', (ev) => {
       await guardar({ texto, arquivos, quando: Date.now() });
       return Response.redirect(new URL('./#/recebido', self.registration.scope).href, 303);
     })());
+    return;
+  }
+  // Arquivos do próprio sistema (telas, estilos, scripts): sempre confere com o servidor,
+  // para o celular nunca ficar preso numa versão antiga depois de uma atualização.
+  if (ev.request.method === 'GET' && url.origin === self.location.origin) {
+    ev.respondWith(fetch(ev.request, { cache: 'no-cache' }).catch(() => fetch(ev.request)));
   }
 });
+// versão 2026-12-12b
