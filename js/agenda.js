@@ -130,7 +130,7 @@ export async function telaAgenda(el) {
         <div class="lista-itens">${doDia(d).map((v) => {
           const c = v.chamado; const emp = empPorNome[c.empreendimento]; const s = STATUS_VISITA[v.status];
           const eq = v.equipes.map((id) => nomeEquipe[id]).filter(Boolean).join(' / ');
-          const extra = [eq ? esc(eq) : '', c.cliente ? `${esc(c.cliente)}${c.telefone ? ` · <a href="tel:${esc(c.telefone)}" onclick="event.stopPropagation()">${esc(c.telefone)}</a>` : ''}` : '', v.senha_fechadura ? `🔑 ${esc(v.senha_fechadura)}` : ''].filter(Boolean).join(' · ');
+          const extra = [eq ? esc(eq) : '', v.senha_fechadura ? `🔑 ${esc(v.senha_fechadura)}` : ''].filter(Boolean).join(' · ');
           return `${'<div class="ia-espaco"></div>'.repeat(v.espaco_antes || 0)}<div class="item-agenda" data-visita="${v.id}" style="border-left-color:${s.cor}">
             <div class="ia-topo"><b>${horaTxt(v)} · ${esc(/^cond/i.test(c.unidade || '') ? 'Cond.' : c.unidade)} ${esc(c.sigla || '')}</b><span class="ia-st" style="color:${s.texto};background:${s.fundo}">${s.curto}</span></div>
             <div class="ia-desc">${esc(c.descricao)}</div>
