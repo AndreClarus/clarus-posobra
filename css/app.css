@@ -731,3 +731,24 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
   .ab-c-acoes .btn { font-size: .7rem; min-height: 24px; padding: 2px 8px; }
   .ab-topo .ab-acoes .btn-primario { font-size: .85rem; padding: 9px 15px; }
 }
+
+/* Agenda no celular: lista compacta e cabeçalho no final */
+.ia-topo { display: flex; align-items: center; gap: 6px; }
+.ia-topo b { font-size: .92rem; }
+.ia-st { margin-left: auto; font-size: .66rem; padding: 1px 7px; border-radius: 99px; white-space: nowrap; }
+@media (max-width: 760px) {
+  .agenda.pagina-cheia { display: flex; flex-direction: column; }
+  .agenda .agenda-topo { order: 2; margin: 16px 0 90px; }
+  .agenda .agenda-corpo { order: 1; }
+  .agenda .legenda-agenda { display: none; }
+  .lista-dia { grid-template-columns: 40px 1fr; gap: 8px; margin-bottom: 8px; }
+  .lista-data { font-size: .72rem; }
+  .lista-data b { font-size: 1.15rem; }
+  .lista-dia.hoje .lista-data b { width: 32px; height: 32px; }
+  .lista-itens { display: grid; gap: 5px; }
+  .item-agenda { padding: 7px 10px; gap: 1px; border-radius: 10px; }
+  .ia-topo b { font-size: .84rem; }
+  .ia-desc { font-size: .8rem; line-height: 1.25; }
+  .ia-linha { font-size: .72rem; }
+  .agenda .agenda-pendentes { margin-top: 10px; }
+}

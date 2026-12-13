@@ -129,14 +129,11 @@ export async function telaAgenda(el) {
         <div class="lista-itens">${doDia(d).map((v) => {
           const c = v.chamado; const emp = empPorNome[c.empreendimento]; const s = STATUS_VISITA[v.status];
           const eq = v.equipes.map((id) => nomeEquipe[id]).filter(Boolean).join(' / ');
+          const extra = [eq ? esc(eq) : '', c.cliente ? `${esc(c.cliente)}${c.telefone ? ` · <a href="tel:${esc(c.telefone)}" onclick="event.stopPropagation()">${esc(c.telefone)}</a>` : ''}` : '', v.senha_fechadura ? `🔑 ${esc(v.senha_fechadura)}` : ''].filter(Boolean).join(' · ');
           return `<div class="item-agenda" data-visita="${v.id}" style="border-left-color:${s.cor}">
-            <div class="ia-hora">${horaTxt(v)} · <span>${s.curto}</span></div>
-            <div class="ia-titulo">${esc(c.unidade)} ${esc(c.empreendimento)}</div>
+            <div class="ia-topo"><b>${horaTxt(v)} · ${esc(/^cond/i.test(c.unidade || '') ? 'Cond.' : c.unidade)} ${esc(c.sigla || '')}</b><span class="ia-st" style="color:${s.texto};background:${s.fundo}">${s.curto}</span></div>
             <div class="ia-desc">${esc(c.descricao)}</div>
-            ${eq ? `<div class="ia-linha">👷 ${esc(eq)}</div>` : ''}
-            ${v.senha_fechadura ? `<div class="ia-linha">🔑 ${esc(v.senha_fechadura)}</div>` : ''}
-            ${emp?.endereco ? `<a class="ia-linha" href="https://maps.google.com/?q=${encodeURIComponent(emp.endereco)}" target="_blank" onclick="event.stopPropagation()">📍 ${esc(emp.endereco)}</a>` : ''}
-            ${c.cliente ? `<div class="ia-linha">👤 ${esc(c.cliente)}${c.telefone ? ` · <a href="tel:${esc(c.telefone)}" onclick="event.stopPropagation()">${esc(c.telefone)}</a>` : ''}</div>` : ''}
+            ${extra ? `<div class="ia-linha">${extra}</div>` : ''}
           </div>`;
         }).join('')}</div>
       </div>`;
