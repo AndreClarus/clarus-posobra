@@ -270,35 +270,32 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
   $('#m-tel').addEventListener('change', (ev) => { est.telefone = ev.target.checked; desenhar(); });
   $('#m-texto').addEventListener('input', () => { est.textoEditado = true; });
 
+  const textoAtual = () => $('#m-texto')?.value ?? montarTexto();
   const copiar = async () => {
-    try { await navigator.clipboard.writeText($('#m-texto').value); aviso('Texto copiado'); }
-    catch { $('#m-texto').select(); document.execCommand('copy'); aviso('Texto copiado'); }
+    try { await navigator.clipboard.writeText(textoAtual()); aviso('Texto copiado'); }
+    catch {
+      const t = Object.assign(document.createElement('textarea'), { value: textoAtual() });
+      document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); aviso('Texto copiado');
+    }
   };
   $('[data-acao=copiar]').addEventListener('click', copiar);
   $('[data-acao=passos]').addEventListener('click', abrirPassos);
   $('[data-acao=whats]')?.addEventListener('click', () => {
-    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent($('#m-texto').value)}`, '_blank');
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(textoAtual())}`, '_blank');
   });
   // PC com WhatsApp Web: o navegador não deixa mandar arquivos direto para o site,
   // então copiamos o texto, baixamos os arquivos e abrimos o WhatsApp Web.
+  // PC com WhatsApp Web: copia o texto, abre o WhatsApp Web e mostra as miniaturas para arrastar (sem baixar nada)
   $('[data-acao=web]')?.addEventListener('click', async () => {
     try {
-      const files = await arquivosEscolhidos();
-      if (files === null) return;
       await copiar();
-      for (const f of files) {
-        const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
-        await new Promise((r) => setTimeout(r, 400));
-      }
       window.open('https://web.whatsapp.com/', 'whatsapp');
-      status(files.length
-        ? `Texto copiado e ${files.length} arquivo(s) baixado(s). No WhatsApp Web: abra o grupo, arraste os arquivos da pasta Downloads para a conversa e cole o texto (Ctrl+V) na legenda.`
-        : 'Texto copiado. No WhatsApp Web, abra o grupo e cole (Ctrl+V).');
+      if (!$('.msg-colunas')?.classList.contains('msg-passos-ativo')) await abrirPassos();
     } catch (e) { status(''); aviso(e.message, 'erro'); }
   });
   $('[data-acao=compartilhar]').addEventListener('click', async (ev) => {
     const botao = ev.currentTarget;
-    const text = $('#m-texto').value;
+    const text = textoAtual();
     try {
       const lista = escolhidos();
       const prontos = await baixarTodos(lista);
