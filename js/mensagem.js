@@ -148,7 +148,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
       return `<label class="opcao msg-item"><input type="checkbox" data-a="${a.id}" ${est.anexosMarcados.has(a.id) ? 'checked' : ''}>
         <span>${a.tipo === 'video' ? '🎬' : '📷'} ${esc(unid(c.unidade))} ${esc(c.sigla)} · ${esc(a.nome)} <small class="suave">${tamanho(a.tamanho_bytes)}</small></span></label>`;
     }).join('') : '<p class="vazio">Nenhum arquivo nesses atendimentos.</p>';
-    if (!est.textoEditado) $('#m-texto').value = montarTexto();
+    if (!est.textoEditado && $('#m-texto')) $('#m-texto').value = montarTexto();
     modal.querySelectorAll('[data-v]').forEach((i) => i.addEventListener('change', () => { i.checked ? est.marcadas.add(+i.dataset.v) : est.marcadas.delete(+i.dataset.v); desenhar(); }));
     modal.querySelectorAll('[data-a]').forEach((i) => i.addEventListener('change', () => { i.checked ? est.anexosMarcados.add(+i.dataset.a) : est.anexosMarcados.delete(+i.dataset.a); desenhar(); }));
   }
