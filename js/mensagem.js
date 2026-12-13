@@ -12,7 +12,16 @@ const horaTxt = (v) => (v.hora ? v.hora.slice(0, 5).replace(':', 'h') : v.turno 
 const unid = (u) => (/^cond/i.test(u || '') ? 'Condomínio' : u);
 const tamanho = (b) => (!b ? '' : b > 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.round(b / 1024)} KB`);
 const doVisita = (a, v) => a.visita_id === v.id || (a.chamado_id != null && a.chamado_id === v.chamado_id);
-const LIMITE_MB = 60; // acima disso o WhatsApp costuma recusar o compartilhamento
+const LIMITE_MB = 60;
+// O tipo do arquivo precisa ser de imagem/vídeo para o celular aceitar compartilhar.
+// O Drive às vezes devolve "application/octet-stream"; então o tipo vem da extensão.
+const MIMES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', heif: 'image/heif', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', '3gp': 'video/3gpp', webm: 'video/webm' };
+function tipoMime(a, blob) {
+  const ext = (a.nome?.match(/\.(\w+)$/)?.[1] || '').toLowerCase();
+  if (MIMES[ext]) return MIMES[ext];
+  if (/^(image|video)\//.test(blob.type)) return blob.type;
+  return a.tipo === 'video' ? 'video/mp4' : 'image/jpeg';
+} // acima disso o WhatsApp costuma recusar o compartilhamento
 
 /**
  * abrirMensagem({ data, equipe, visitaIds })
@@ -163,7 +172,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     for (const [i, a] of faltam.entries()) {
       status(`Preparando arquivo ${i + 1} de ${faltam.length} (baixando do Drive)…`);
       const blob = await baixarArquivo(a.drive_file_id);
-      cache.set(a.id, new File([blob], nomeDe(a), { type: blob.type || (a.tipo === 'video' ? 'video/mp4' : 'image/jpeg') }));
+      cache.set(a.id, new File([blob], nomeDe(a), { type: tipoMime(a, blob) }));
     }
     status('');
     return false; // baixou agora: precisa de um novo toque para compartilhar
@@ -209,6 +218,9 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
           if (p2.files.length && podeArquivos(p2.files)) {
             try { await navigator.clipboard.writeText(p2.texto); } catch { /* sem permissão */ }
             await navigator.share({ files: p2.files, text: p2.texto });
+          } else if (p2.files.length) {
+            aviso(`O aparelho recusou compartilhar estes arquivos (${p2.files.map((f) => f.type || 'sem tipo').join(', ')}). Me avise com esta mensagem.`, 'erro');
+            return;
           } else await navigator.share({ text: p2.texto });
           feito(el);
         } catch (e) { if (e.name !== 'AbortError') aviso(e.message, 'erro'); }
@@ -271,7 +283,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
       } else if (navigator.share && !files.length) {
         await navigator.share({ text });
       } else {
-        aviso('Este computador não compartilha arquivos por aqui. Use "Enviar visita por visita".', 'erro');
+        aviso(`O aparelho recusou compartilhar os arquivos (${files.map((f) => f.type || 'sem tipo').join(', ')}). Use "Enviar visita por visita".`, 'erro');
       }
     } catch (e) {
       status('');
