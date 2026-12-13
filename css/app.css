@@ -711,3 +711,23 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
   .ab-c-acoes { margin-left: auto; display: flex; gap: 6px; }
   .ab-c-acoes .btn { background: rgba(255,255,255,.9); color: var(--texto); padding: 3px 10px; min-height: 28px; font-size: .8rem; }
 }
+/* Em aberto no celular: fontes menores e resumo no fim da lista */
+@media (max-width: 760px) {
+  .pagina-cheia:has(#a-cartoes) { display: flex; flex-direction: column; }
+  .pagina-cheia:has(#a-cartoes) .ab-topo { order: 2; margin: 14px 0 100px; }
+  .pagina-cheia:has(#a-cartoes) .ab-cartoes { padding-bottom: 0; }
+  .ab-cartoes { gap: 6px; }
+  .ab-obra { font-size: .72rem; margin: 8px 2px 0; }
+  .ab-cartao { padding: 8px 10px; gap: 2px; border-radius: 12px; }
+  .ab-c-topo b { font-size: .86rem; }
+  .ab-c-topo span { font-size: .78rem; }
+  .ab-c-topo small { font-size: .68rem; }
+  .ab-c-desc { font-size: .8rem; line-height: 1.25; }
+  .ab-c-obs { font-size: .72rem; }
+  .ab-c-rodape { gap: 4px; margin-top: 3px; flex-wrap: nowrap; }
+  .ab-c-rodape .selo-status { font-size: .66rem; padding: 2px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ab-c-terc { font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ab-c-acoes { flex: none; gap: 4px; }
+  .ab-c-acoes .btn { font-size: .7rem; min-height: 24px; padding: 2px 8px; }
+  .ab-topo .ab-acoes .btn-primario { font-size: .85rem; padding: 9px 15px; }
+}
