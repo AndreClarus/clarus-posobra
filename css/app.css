@@ -768,3 +768,15 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 .msg-editor:focus { border-color: var(--primaria, #f07c3b); box-shadow: 0 0 0 3px rgba(240,124,59,.15); }
 .msg-editor div { min-height: 1.5em; }
 @media (max-width: 760px) { .msg-colunas:not(.msg-passos-ativo) { grid-template-columns: 1fr; } .msg-editor { min-height: 260px; } }
+.opcao.opcao-branca:has(input:checked) { background: #fff; color: var(--texto) !important; border-color: var(--linha-forte); }
+/* mensagem do WhatsApp ocupa a altura toda da tela */
+@media (min-width: 761px) {
+  .modal.msg { width: min(1400px, 100%); height: calc(100vh - 32px); grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; }
+  .modal.msg .msg-colunas { min-height: 0; }
+  .modal.msg .msg-colunas:not(.msg-passos-ativo) > div { display: flex; flex-direction: column; min-height: 0; }
+  .modal.msg .msg-colunas:not(.msg-passos-ativo) h3 { margin: 4px 0 6px; }
+  .modal.msg #m-visitas { flex: 3 1 0; max-height: none; min-height: 0; }
+  .modal.msg #m-anexos { flex: 2 1 0; max-height: none; min-height: 0; }
+  .modal.msg .msg-editor { flex: 1 1 0; min-height: 0; max-height: none; }
+  .modal.msg .msg-colunas.msg-passos-ativo { overflow-y: auto; }
+}

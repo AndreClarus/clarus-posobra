@@ -49,13 +49,13 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
           .map((e) => `<option value="${e.id}" ${est.equipe === String(e.id) ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select></label>
     </div>
     <div class="msg-opcoes">
-      <label class="opcao"><input type="checkbox" id="m-tel">Telefone do cliente</label>
+      <label class="opcao opcao-branca"><input type="checkbox" id="m-tel">Telefone do cliente</label>
+      <label class="opcao opcao-branca"><input type="checkbox" data-lado="propria">Equipe própria</label>
+      <label class="opcao opcao-branca"><input type="checkbox" data-lado="terceiro">Equipe terceirizada</label>
     </div>
     <div class="msg-colunas">
       <div>
-        <div class="msg-titulo-visitas"><h3>Visitas</h3>
-          <label class="opcao"><input type="checkbox" data-lado="propria">Equipe própria</label>
-          <label class="opcao"><input type="checkbox" data-lado="terceiro">Equipe terceirizada</label></div>
+        <h3>Visitas</h3>
         <div id="m-visitas" class="msg-lista"></div>
         <h3>Fotos e vídeos</h3>
         <div id="m-anexos" class="msg-lista"></div>
