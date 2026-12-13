@@ -192,17 +192,19 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     try { await baixarTodos(); } catch (e) { status(''); aviso(e.message, 'erro'); return; }
     const sel = visitas.filter((v) => est.marcadas.has(v.id));
     const celularOuApp = podeArquivos(arquivosDe(escolhidos()).slice(0, 1)) || ehCelular();
-    const passos = [{ id: 'cab', titulo: tituloDia().replace(/\*/g, ''), texto: tituloDia(), files: [] },
-      ...sel.map((v) => ({ id: v.id, titulo: `${horaTxt(v)} · ${unid(v.chamado.unidade)} ${v.chamado.sigla}`, texto: blocoVisita(v), files: arquivosDe(anexosDa(v)) }))];
+    // 1º: a mensagem inteira (texto do dia); depois, só as visitas com fotos/vídeos, cada uma com a sua legenda
+    const passos = [{ id: 'cab', titulo: 'Mensagem do dia (texto completo)', texto: $('#m-texto')?.value || montarTexto(), files: [] },
+      ...sel.map((v) => ({ id: v.id, titulo: `${horaTxt(v)} · ${unid(v.chamado.unidade)} ${v.chamado.sigla}`, texto: blocoVisita(v), files: arquivosDe(anexosDa(v)) }))
+        .filter((p2) => p2.files.length)];
     const caixa = $('.msg-colunas');
     caixa.classList.add('msg-passos-ativo');
     caixa.innerHTML = `<div class="msg-passos">
       <p class="dica">${celularOuApp
-        ? 'Toque em <b>Enviar</b> de cada linha, em ordem. Escolha o WhatsApp e o grupo; depois volte aqui para a próxima. Cada visita vai com as fotos/vídeos dela e o texto na legenda.'
+        ? 'Toque em <b>Enviar</b> de cada linha, em ordem: primeiro vai o texto completo do dia; depois as fotos/vídeos de cada visita, com a legenda daquela visita. Escolha o WhatsApp e o grupo e volte aqui para a próxima.'
         : 'Neste computador o envio é por partes: <b>Copiar</b> o texto e cole na conversa; <b>Baixar</b> as fotos/vídeos daquela visita e arraste para a conversa. Faça uma visita de cada vez, em ordem.'}</p>
       ${passos.map((p2, i) => `<div class="passo" data-passo="${i}">
         <span class="passo-num">${i === 0 ? '📅' : i}</span>
-        <span class="passo-txt"><b>${esc(p2.titulo)}</b><small>${i === 0 ? 'cabeçalho do dia' : esc(p2.texto.split('\n')[1] || '')}${p2.files.length ? ` · ${p2.files.length} arquivo(s)` : ''}</small></span>
+        <span class="passo-txt"><b>${esc(p2.titulo)}</b><small>${i === 0 ? `${sel.length} visita(s)` : esc(p2.texto.split('\n')[1] || '')}${p2.files.length ? ` · ${p2.files.length} arquivo(s)` : ''}</small></span>
         <span class="passo-acoes">${celularOuApp
           ? '<button class="btn btn-primario btn-compacto" data-enviar>Enviar</button>'
           : `<button class="btn btn-compacto" data-copiar>Copiar</button>${p2.files.length ? '<button class="btn btn-compacto" data-baixar>Baixar</button>' : ''}`}</span>
