@@ -21,6 +21,7 @@ export async function telaAbertos(el) {
       </span>
     </div>
     <div id="a-tabela" class="tabela" title=""></div>
+    <div id="a-cartoes" class="ab-cartoes"></div>
   </section>`;
 
   const [{ emps, equipes, categorias }, dados, visitas] = await Promise.all([
@@ -226,8 +227,42 @@ export async function telaAbertos(el) {
       return true;
     });
   };
-  const contar = () => { el.querySelector('#a-contador').textContent = `${tabela.getDataCount('active')} de ${tabela.getDataCount()}`; };
+  // ---------- celular: cartões em vez da tabela (o computador continua com a tabela) ----------
+  function desenharCartoes() {
+    if (!celular) return;
+    const caixa = el.querySelector('#a-cartoes');
+    const linhas = tabela.getData('active');
+    let obraAtual = null;
+    caixa.innerHTML = linhas.map((d) => {
+      const st = STATUS[d.status] || STATUS.sem_previsao;
+      const cab = d.empreendimento !== obraAtual ? `<div class="ab-obra">${esc(d.empreendimento)}</div>` : '';
+      obraAtual = d.empreendimento;
+      const unidade = /^cond/i.test(d.unidade || '') ? 'Condomínio' : d.unidade;
+      return `${cab}<div class="ab-cartao" data-id="${d.id}" style="--f:${st.fundo};--c:${st.cor};--t:${st.texto}">
+        <div class="ab-c-topo"><b>${esc(unidade)} ${esc(d.sigla)}</b>${d.cliente ? `<span>${esc(d.cliente)}</span>` : ''}<small>${dataBR(d.data_recebimento)}</small></div>
+        <div class="ab-c-desc">${esc(d.descricao)}</div>
+        ${d.observacao ? `<div class="ab-c-obs">${esc(d.observacao)}</div>` : ''}
+        <div class="ab-c-rodape">
+          ${seloStatus(d.status)}${d.terceiro ? `<span class="ab-c-terc">${esc(d.terceiro)}</span>` : ''}
+          <span class="ab-c-acoes">
+            <button class="btn btn-compacto" data-visita>${d.visita ? `Visita ${dataBR(d.visita).slice(0, 5)}` : 'Agendar'}</button>
+            <button class="btn btn-compacto" data-concluir>Concluir</button>
+          </span>
+        </div>
+      </div>`;
+    }).join('') || '<p class="vazio">Nenhum atendimento.</p>';
+    caixa.querySelectorAll('.ab-cartao').forEach((c) => {
+      const d = linhas.find((x) => x.id === Number(c.dataset.id));
+      c.addEventListener('click', (ev) => {
+        if (ev.target.closest('[data-concluir]')) concluir(d, recarregar);
+        else if (ev.target.closest('[data-visita]')) { if (d.visita) location.hash = '#/agenda'; else abrirVisita({ chamado: d }, recarregar); }
+        else abrirChamado(d.id, recarregar);
+      });
+    });
+  }
+  const contar = () => { el.querySelector('#a-contador').textContent = `${tabela.getDataCount('active')} de ${tabela.getDataCount()}`; desenharCartoes(); };
   tabela.on('dataFiltered', () => setTimeout(contar));
+  tabela.on('dataChanged', () => setTimeout(desenharCartoes));
   tabela.on('tableBuilt', () => { contar(); desenharLegenda(); });
 
   el.querySelector('#a-excel').addEventListener('click', () => exportarExcel(tabela.getData('active')));
