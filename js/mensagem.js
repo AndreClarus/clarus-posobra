@@ -197,6 +197,14 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     const passos = [{ id: 'cab', titulo: 'Mensagem do dia (texto completo)', texto: $('#m-texto')?.value || montarTexto(), files: [] },
       ...sel.map((v) => ({ id: v.id, titulo: `${horaTxt(v)} · ${unid(v.chamado.unidade)} ${v.chamado.sigla}`, texto: blocoVisita(v), files: arquivosDe(anexosDa(v)) }))
         .filter((p2) => p2.files.length)];
+    let legendaPendente = null;
+    const aoVoltar = () => {
+      if (!legendaPendente || !document.hasFocus()) return;
+      const t = legendaPendente; legendaPendente = null;
+      navigator.clipboard.writeText(t).then(() => aviso('Legenda copiada – volte ao WhatsApp e cole (Ctrl+V) no campo da legenda.')).catch(() => {});
+    };
+    window.addEventListener('focus', aoVoltar);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(aoVoltar, 150); });
     const caixa = $('.msg-colunas');
     caixa.classList.add('msg-passos-ativo');
     caixa.innerHTML = `<div class="msg-passos">
@@ -250,9 +258,11 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
             const cv = Object.assign(document.createElement('canvas'), { width: bmp.width, height: bmp.height });
             cv.getContext('2d').drawImage(bmp, 0, 0);
             const png = await new Promise((r) => cv.toBlob(r, 'image/png'));
-            await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+            // foto + legenda no mesmo "copiar": se o WhatsApp não usar o texto, a legenda é copiada sozinha quando você voltar para esta aba
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': png, 'text/plain': new Blob([p2.texto], { type: 'text/plain' }) })]);
             m.classList.add('enviada');
-            aviso('Foto copiada – cole na conversa (Ctrl+V). Depois use "Copiar legenda".');
+            legendaPendente = p2.texto;
+            aviso('Foto copiada – cole na conversa (Ctrl+V). Ao voltar para esta aba, a legenda já fica copiada.');
           } catch (e) { aviso(`Não copiou a foto: ${e.message}`, 'erro'); }
         });
       });
