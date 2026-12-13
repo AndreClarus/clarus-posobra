@@ -53,14 +53,16 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     </div>
     <div class="msg-colunas">
       <div>
-        <h3>Visitas</h3>
+        <div class="msg-titulo-visitas"><h3>Visitas</h3>
+          <label class="opcao"><input type="checkbox" data-lado="propria">Equipe própria</label>
+          <label class="opcao"><input type="checkbox" data-lado="terceiro">Equipe terceirizada</label></div>
         <div id="m-visitas" class="msg-lista"></div>
         <h3>Fotos e vídeos</h3>
         <div id="m-anexos" class="msg-lista"></div>
       </div>
       <div>
         <h3>Texto <small class="suave">(pode editar)</small></h3>
-        <textarea id="m-texto" rows="16"></textarea>
+        <div id="m-texto" class="msg-editor" contenteditable="true" spellcheck="false"></div>
       </div>
     </div>
     <p class="suave" id="m-status"></p>
@@ -77,6 +79,45 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
   document.body.appendChild(modal);
   const $ = (s) => modal.querySelector(s);
   const status = (t) => { $('#m-status').textContent = t; };
+  const tipoEquipe = Object.fromEntries(equipes.map((e) => [e.id, e.tipo]));
+  const ladoDe = (v) => (v.equipes.some((id) => tipoEquipe[id] === 'terceiro') ? 'terceiro' : 'propria');
+  // Editor do texto: mostra *negrito* e _itálico_ formatados; por dentro continua sendo o texto do WhatsApp
+  const paraHtml = (t) => esc(t).split('\n').map((l) => l
+    .replace(/\*([^*\n]+)\*/g, '<b>$1</b>').replace(/(^|[\s(])_([^_\n]+)_(?=$|[\s).,])/g, '$1<i>$2</i>') || '<br>')
+    .map((l) => `<div>${l}</div>`).join('');
+  function paraTexto(el) {
+    const linhas = [];
+    let atual = '';
+    const anda = (n, neg, ita) => {
+      for (const f of n.childNodes) {
+        if (f.nodeType === 3) atual += f.nodeValue.replace(/\u00a0/g, ' ');
+        else if (f.nodeName === 'BR') { linhas.push(atual); atual = ''; }
+        else if (f.nodeName === 'DIV' || f.nodeName === 'P') {
+          if (atual) { linhas.push(atual); atual = ''; }
+          anda(f, neg, ita);
+          if (f.lastChild?.nodeName !== 'BR') { linhas.push(atual); atual = ''; }
+        } else {
+          const b = !neg && (f.nodeName === 'B' || f.nodeName === 'STRONG');
+          const i = !ita && (f.nodeName === 'I' || f.nodeName === 'EM');
+          const ini = atual.length; anda(f, neg || b, ita || i);
+          const dentro = atual.slice(ini).trim();
+          if (dentro && (b || i)) { const m = b ? '*' : '_'; atual = atual.slice(0, ini) + atual.slice(ini).replace(dentro, m + dentro + m); }
+        }
+      }
+    };
+    anda(el, false, false);
+    if (atual) linhas.push(atual);
+    return linhas.join('\n').replace(/\n+$/, '');
+  }
+  function prepararEditor() {
+    const ed = $('#m-texto');
+    if (!ed || ed._pronto) return;
+    ed._pronto = true;
+    Object.defineProperty(ed, 'value', { get: () => paraTexto(ed), set: (t) => { ed.innerHTML = paraHtml(t); } });
+    ed.addEventListener('input', () => { est.textoEditado = true; });
+    ed.addEventListener('paste', (ev) => { ev.preventDefault(); document.execCommand('insertText', false, ev.clipboardData.getData('text/plain')); });
+  }
+  prepararEditor();
   const fechar = () => modal.remove();
   $('[data-acao=fechar]').addEventListener('click', fechar);
   modal.addEventListener('click', (ev) => { if (ev.target === modal) fechar(); });
@@ -135,7 +176,7 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
   const htmlColunas = modal.querySelector('.msg-colunas').innerHTML;
   function restaurarColunas() {
     const c = modal.querySelector('.msg-colunas');
-    if (c.classList.contains('msg-passos-ativo')) { c.classList.remove('msg-passos-ativo'); c.innerHTML = htmlColunas; $('#m-texto').addEventListener('input', () => { est.textoEditado = true; }); }
+    if (c.classList.contains('msg-passos-ativo')) { c.classList.remove('msg-passos-ativo'); c.innerHTML = htmlColunas; prepararEditor(); }
   }
   function desenhar() {
     $('#m-visitas').innerHTML = visitas.length ? visitas.map((v) => `
@@ -149,6 +190,14 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
         <span>${a.tipo === 'video' ? '🎬' : '📷'} ${esc(unid(c.unidade))} ${esc(c.sigla)} · ${esc(a.nome)} <small class="suave">${tamanho(a.tamanho_bytes)}</small></span></label>`;
     }).join('') : '<p class="vazio">Nenhum arquivo nesses atendimentos.</p>';
     if (!est.textoEditado && $('#m-texto')) $('#m-texto').value = montarTexto();
+    modal.querySelectorAll('[data-lado]').forEach((i) => {
+      const doLado = visitas.filter((v) => ladoDe(v) === i.dataset.lado);
+      const marc = doLado.filter((v) => est.marcadas.has(v.id)).length;
+      i.disabled = !doLado.length;
+      i.checked = doLado.length > 0 && marc === doLado.length;
+      i.indeterminate = marc > 0 && marc < doLado.length;
+      i.onchange = () => { doLado.forEach((v) => (i.checked ? est.marcadas.add(v.id) : est.marcadas.delete(v.id))); desenhar(); };
+    });
     modal.querySelectorAll('[data-v]').forEach((i) => i.addEventListener('change', () => { i.checked ? est.marcadas.add(+i.dataset.v) : est.marcadas.delete(+i.dataset.v); desenhar(); }));
     modal.querySelectorAll('[data-a]').forEach((i) => i.addEventListener('change', () => { i.checked ? est.anexosMarcados.add(+i.dataset.a) : est.anexosMarcados.delete(+i.dataset.a); desenhar(); }));
   }
@@ -278,7 +327,6 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
   $('#m-data').addEventListener('change', (ev) => { if (ev.target.value) { est.data = ev.target.value; carregar(); } });
   $('#m-equipe').addEventListener('change', (ev) => { est.equipe = ev.target.value; carregar(); });
   $('#m-tel').addEventListener('change', (ev) => { est.telefone = ev.target.checked; desenhar(); });
-  $('#m-texto').addEventListener('input', () => { est.textoEditado = true; });
 
   const textoAtual = () => $('#m-texto')?.value ?? montarTexto();
   const copiar = async () => {

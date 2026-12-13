@@ -760,3 +760,11 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 .midia-video { color: #fff; font-size: .75rem; }
 .midia.enviada { outline: 3px solid #2fa864; }
 .midia.enviada::after { content: '✓'; position: absolute; right: 4px; top: 2px; color: #fff; background: #2fa864; border-radius: 50%; width: 18px; height: 18px; font-size: .7rem; display: grid; place-items: center; }
+.msg-colunas:not(.msg-passos-ativo) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.msg-titulo-visitas { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.msg-titulo-visitas h3 { margin-right: auto; }
+.msg-titulo-visitas .opcao { font-size: .8rem; padding: 3px 10px; }
+.msg-editor { font: inherit; font-size: .92rem; line-height: 1.5; border: 1px solid var(--linha-forte, #d0d5dd); border-radius: 10px; padding: 12px 14px; min-height: 420px; max-height: 62vh; overflow-y: auto; background: #fff; white-space: pre-wrap; outline: none; }
+.msg-editor:focus { border-color: var(--primaria, #f07c3b); box-shadow: 0 0 0 3px rgba(240,124,59,.15); }
+.msg-editor div { min-height: 1.5em; }
+@media (max-width: 760px) { .msg-colunas:not(.msg-passos-ativo) { grid-template-columns: 1fr; } .msg-editor { min-height: 260px; } }
