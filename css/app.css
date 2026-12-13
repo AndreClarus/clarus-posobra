@@ -753,3 +753,10 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
   .agenda .agenda-pendentes { margin-top: 10px; }
 }
 .ia-espaco { height: 14px; }
+
+.passo-midias { grid-column: 2 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.midia { width: 72px; height: 72px; border-radius: 10px; overflow: hidden; border: 1px solid var(--linha-forte); cursor: grab; background: #1c2330; display: grid; place-items: center; position: relative; }
+.midia img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.midia-video { color: #fff; font-size: .75rem; }
+.midia.enviada { outline: 3px solid #2fa864; }
+.midia.enviada::after { content: '✓'; position: absolute; right: 4px; top: 2px; color: #fff; background: #2fa864; border-radius: 50%; width: 18px; height: 18px; font-size: .7rem; display: grid; place-items: center; }

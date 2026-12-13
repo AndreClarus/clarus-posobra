@@ -191,7 +191,8 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
   async function abrirPassos() {
     try { await baixarTodos(); } catch (e) { status(''); aviso(e.message, 'erro'); return; }
     const sel = visitas.filter((v) => est.marcadas.has(v.id));
-    const celularOuApp = podeArquivos(arquivosDe(escolhidos()).slice(0, 1)) || ehCelular();
+    const podeCompartilhar = podeArquivos(arquivosDe(escolhidos()).slice(0, 1));
+    const celularOuApp = ehCelular();
     // 1º: a mensagem inteira (texto do dia); depois, só as visitas com fotos/vídeos, cada uma com a sua legenda
     const passos = [{ id: 'cab', titulo: 'Mensagem do dia (texto completo)', texto: $('#m-texto')?.value || montarTexto(), files: [] },
       ...sel.map((v) => ({ id: v.id, titulo: `${horaTxt(v)} · ${unid(v.chamado.unidade)} ${v.chamado.sigla}`, texto: blocoVisita(v), files: arquivosDe(anexosDa(v)) }))
@@ -201,13 +202,14 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
     caixa.innerHTML = `<div class="msg-passos">
       <p class="dica">${celularOuApp
         ? 'Toque em <b>Enviar</b> de cada linha, em ordem: primeiro vai o texto completo do dia; depois as fotos/vídeos de cada visita, com a legenda daquela visita. Escolha o WhatsApp e o grupo e volte aqui para a próxima.'
-        : 'Neste computador o envio é por partes: <b>Copiar</b> o texto e cole na conversa; <b>Baixar</b> as fotos/vídeos daquela visita e arraste para a conversa. Faça uma visita de cada vez, em ordem.'}</p>
+        : `Com o <b>WhatsApp Web</b> aberto no grupo, faça em ordem: <b>Copiar texto</b> e cole na conversa (Ctrl+V). Em cada visita, <b>arraste</b> a miniatura da foto/vídeo para dentro da conversa (ou clique na foto para copiar e cole com Ctrl+V); a legenda já fica copiada para colar.${podeCompartilhar ? ' Se tiver o <b>WhatsApp para Windows</b> instalado, use <b>Compartilhar</b>, que manda tudo de uma vez como no celular.' : ''}`}</p>
       ${passos.map((p2, i) => `<div class="passo" data-passo="${i}">
         <span class="passo-num">${i === 0 ? '📅' : i}</span>
         <span class="passo-txt"><b>${esc(p2.titulo)}</b><small>${i === 0 ? `${sel.length} visita(s)` : esc(p2.texto.split('\n')[1] || '')}${p2.files.length ? ` · ${p2.files.length} arquivo(s)` : ''}</small></span>
         <span class="passo-acoes">${celularOuApp
           ? '<button class="btn btn-primario btn-compacto" data-enviar>Enviar</button>'
-          : `<button class="btn btn-compacto" data-copiar>Copiar</button>${p2.files.length ? '<button class="btn btn-compacto" data-baixar>Baixar</button>' : ''}`}</span>
+          : `<button class="btn btn-compacto" data-copiar>${i === 0 ? 'Copiar texto' : 'Copiar legenda'}</button>${podeCompartilhar && i > 0 ? '<button class="btn btn-compacto" data-enviar>Compartilhar</button>' : ''}`}</span>
+        ${!celularOuApp && p2.files.length ? `<span class="passo-midias">${p2.files.map((f, k) => `<span class="midia" draggable="true" data-arq="${k}" title="${f.type.startsWith('image') ? 'Arraste para a conversa ou clique para copiar' : 'Arraste para a conversa'}">${f.type.startsWith('image') ? `<img src="${URL.createObjectURL(f)}" alt="">` : '<span class="midia-video">▶ vídeo</span>'}</span>`).join('')}</span>` : ''}
       </div>`).join('')}
       <div class="passos-rodape"><button class="btn btn-leve btn-compacto" data-acao="voltar">← Voltar ao texto</button>${celularOuApp ? '' : '<button class="btn btn-compacto" data-acao="abrir-web">Abrir o WhatsApp Web</button>'}</div>
     </div>`;
@@ -230,6 +232,29 @@ export async function abrirMensagem({ data = '', equipe = '', visitaIds = null }
       el.querySelector('[data-copiar]')?.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText(p2.texto); aviso('Texto copiado – cole na conversa (Ctrl+V)'); } catch (e) { aviso(e.message, 'erro'); }
         if (!p2.files.length) feito(el);
+      });
+      // arrastar a miniatura direto para o WhatsApp Web (sem baixar para uma pasta)
+      el.querySelectorAll('.midia').forEach((m) => {
+        const f = p2.files[Number(m.dataset.arq)];
+        m.addEventListener('dragstart', (ev) => {
+          try { ev.dataTransfer.items.add(f); } catch { /* navegador sem suporte */ }
+          ev.dataTransfer.setData('DownloadURL', `${f.type}:${f.name}:${URL.createObjectURL(f)}`);
+          ev.dataTransfer.effectAllowed = 'copy';
+          navigator.clipboard.writeText(p2.texto).catch(() => {});
+        });
+        m.addEventListener('dragend', () => { m.classList.add('enviada'); if ([...el.querySelectorAll('.midia')].every((x) => x.classList.contains('enviada'))) feito(el); });
+        m.addEventListener('click', async () => {
+          if (!f.type.startsWith('image')) { aviso('Vídeo: arraste a miniatura para a conversa do WhatsApp Web.'); return; }
+          try {
+            const bmp = await createImageBitmap(f);
+            const cv = Object.assign(document.createElement('canvas'), { width: bmp.width, height: bmp.height });
+            cv.getContext('2d').drawImage(bmp, 0, 0);
+            const png = await new Promise((r) => cv.toBlob(r, 'image/png'));
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+            m.classList.add('enviada');
+            aviso('Foto copiada – cole na conversa (Ctrl+V). Depois use "Copiar legenda".');
+          } catch (e) { aviso(`Não copiou a foto: ${e.message}`, 'erro'); }
+        });
       });
       el.querySelector('[data-baixar]')?.addEventListener('click', async () => {
         for (const f of p2.files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); await new Promise((r) => setTimeout(r, 350)); }
