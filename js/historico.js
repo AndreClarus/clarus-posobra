@@ -8,7 +8,7 @@ export const carregarChamados = () => emCache('chamados', () =>
 
 export async function telaHistorico(el) {
   el.innerHTML = `
-  <section class="pagina">
+  <section class="pagina pagina-cheia" id="historico">
     <div class="titulo-linha">
       <h1>Histórico de atendimentos</h1>
       <span id="h-contador" class="contador"></span>
@@ -36,14 +36,14 @@ export async function telaHistorico(el) {
     .forEach((m) => el.querySelector('#h-mes').add(new Option(`${MESES[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`, m)));
   // verde: concluído e ainda não foi em nenhum Resumo; vermelho: concluído no sistema com dado faltando
   const doSistema = (d) => !d.importado_de || d.importado_de === 'Pós Obra - Em aberto.xlsx';
-  const falta = (d) => d.status === 'concluido' && doSistema(d) && (!d.solucao || !d.classificacao || !d.responsaveis);
+  const falta = (d) => d.status === 'concluido' && doSistema(d) && (!d.solucao || !d.classificacao || d.classificacao === 'sem_marcacao' || !d.responsaveis);
   const noResumo = (d) => d.status === 'concluido' && !d.relatorio_id && doSistema(d);
 
   const celular = ehCelular();
   const tabela = new Tabulator(el.querySelector('#h-tabela'), {
     data: dados,
     layout: 'fitColumns',
-    height: 'calc(100vh - 230px)',
+    height: celular ? 'calc(100vh - 230px)' : 'calc(100vh - 150px)',
     responsiveLayout: celular ? 'collapse' : false,
     placeholder: 'Nenhum atendimento encontrado',
     index: 'id',
@@ -55,13 +55,13 @@ export async function telaHistorico(el) {
     columns: [
       { title: 'Mês', field: 'data_ref', width: 78, formatter: (c) => mesAno(c.getValue()), sorter: 'string' },
       { title: 'Obra', field: 'sigla', width: 70, headerTooltip: 'Empreendimento', tooltip: (e, c) => c.getRow().getData().empreendimento },
-      { title: 'Unid.', field: 'unidade', width: 90 },
-      { title: 'Descrição do problema', field: 'descricao', minWidth: 220, formatter: 'textarea' },
-      { title: 'Solução', field: 'solucao', minWidth: 200, formatter: 'textarea', responsive: 2 },
-      { title: 'Categoria', field: 'categoria', width: 140, responsive: 3 },
+      { title: 'Unid.', field: 'unidade', width: 90, tooltip: true },
+      { title: 'Descrição do problema', field: 'descricao', minWidth: 220, tooltip: true },
+      { title: 'Solução', field: 'solucao', minWidth: 200, tooltip: true, responsive: 2 },
+      { title: 'Categoria', field: 'categoria', width: 140, responsive: 3, tooltip: true },
       { title: 'Classificação', field: 'classificacao', width: 140, responsive: 3,
         formatter: (c) => { const r = c.getRow().getData(); const v = CLASSIFICACAO[c.getValue()] || ''; return esc(r.fornecedor && c.getValue() === 'fornecedor' ? `${v}: ${r.fornecedor}` : v); } },
-      { title: 'Responsável', field: 'responsaveis', width: 140, responsive: 2 },
+      { title: 'Responsável', field: 'responsaveis', width: 140, responsive: 2, tooltip: true },
       { title: 'Código', field: 'codigo', width: 130, responsive: 4, visible: !celular },
     ],
   });

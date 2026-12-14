@@ -797,3 +797,10 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 .h-legenda i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; margin-left: 8px; }
 .h-leg-verde { background: #cdeed8; border: 1px solid #9fd8b5; }
 .h-leg-vermelho { background: #f9d3ce; border: 1px solid #f0a89f; }
+/* Histórico: tela cheia, uma linha por atendimento, sem setas */
+@media (min-width: 761px) { .pagina.pagina-cheia { max-width: none; padding: 16px 20px 12px; } }
+#historico .tabulator-col-sorter { display: none !important; }
+#historico .tabulator-col .tabulator-col-content { padding-right: 8px; }
+#historico .tabulator-cell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#historico .titulo-linha { margin-bottom: 8px; }
+.tabulator-tooltip { max-width: 520px; white-space: normal; background: #1f2a44; color: #fff; border-radius: 8px; padding: 8px 10px; font-size: .85rem; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
