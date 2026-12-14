@@ -791,3 +791,9 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 .visita-conclusao .conc-sub { font-size: .85rem; color: var(--suave); margin-top: 2px; }
 .visita-conclusao textarea { width: 100%; }
 .visita-conclusao[hidden], .visita-conclusao select[hidden] { display: none !important; }
+.tabulator-row.h-resumo, .tabulator-row.h-resumo:hover { background: #e6f6ec !important; }
+.tabulator-row.h-falta, .tabulator-row.h-falta:hover { background: #fde8e6 !important; }
+.h-legenda { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--suave); margin-left: auto; }
+.h-legenda i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; margin-left: 8px; }
+.h-leg-verde { background: #cdeed8; border: 1px solid #9fd8b5; }
+.h-leg-vermelho { background: #f9d3ce; border: 1px solid #f0a89f; }

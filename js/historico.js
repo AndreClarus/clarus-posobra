@@ -1,7 +1,7 @@
 import { buscarTudo, emCache, mesAno, esc, semAcento, CLASSIFICACAO, ehCelular } from './util.js';
 import { carregarEmpreendimentos } from './listas.js';
 
-const COLUNAS = 'id,codigo,status,classificacao,empreendimento,sigla,local_id,unidade,data_ref,mes_referencia,data_conclusao,descricao,solucao,categoria,fornecedor,terceiro,responsaveis';
+const COLUNAS = 'id,codigo,status,classificacao,empreendimento,sigla,local_id,unidade,data_ref,mes_referencia,data_conclusao,descricao,solucao,categoria,fornecedor,terceiro,responsaveis,relatorio_id,importado_de';
 
 export const carregarChamados = () => emCache('chamados', () =>
   buscarTudo('v_chamados', COLUNAS, (q) => q.order('data_ref', { ascending: false }).order('codigo', { ascending: false })));
@@ -17,12 +17,9 @@ export async function telaHistorico(el) {
       <input id="h-busca" type="search" placeholder="Buscar descrição, solução, unidade…">
       <select id="h-obra"><option value="">Todos os empreendimentos</option></select>
       <select id="h-cat"><option value="">Todas as categorias</option></select>
-      <select id="h-clas"><option value="">Todas as classificações</option></select>
-      <select id="h-resp"><option value="">Todos os responsáveis</option></select>
-      <label class="periodo">De <input id="h-de" type="month"></label>
-      <label class="periodo">Até <input id="h-ate" type="month"></label>
-      <button id="h-limpar" class="btn btn-leve">Limpar</button>
+      <select id="h-mes"><option value="">Todos os meses</option></select>
       <button id="h-excel" class="btn">Exportar Excel</button>
+      <span class="h-legenda"><i class="h-leg-verde"></i>Vai para o próximo Resumo <i class="h-leg-vermelho"></i>Falta informação</span>
     </div>
     <div id="h-tabela" class="tabela"></div>
   </section>`;
@@ -34,8 +31,13 @@ export async function telaHistorico(el) {
   };
   (await carregarEmpreendimentos()).forEach((e) => el.querySelector('#h-obra').add(new Option(e.nome, e.nome)));
   opcoes('#h-cat', dados.map((d) => d.categoria));
-  Object.entries(CLASSIFICACAO).forEach(([k, v]) => el.querySelector('#h-clas').add(new Option(v, k)));
-  opcoes('#h-resp', dados.flatMap((d) => [...(d.responsaveis || '').split(' / '), d.fornecedor, d.terceiro]));
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  [...new Set(dados.map((d) => (d.data_ref || '').slice(0, 7)).filter(Boolean))].sort().reverse()
+    .forEach((m) => el.querySelector('#h-mes').add(new Option(`${MESES[Number(m.slice(5, 7)) - 1]} de ${m.slice(0, 4)}`, m)));
+  // verde: concluído e ainda não foi em nenhum Resumo; vermelho: concluído no sistema com dado faltando
+  const doSistema = (d) => !d.importado_de || d.importado_de === 'Pós Obra - Em aberto.xlsx';
+  const falta = (d) => d.status === 'concluido' && doSistema(d) && (!d.solucao || !d.classificacao || !d.responsaveis);
+  const noResumo = (d) => d.status === 'concluido' && !d.relatorio_id && doSistema(d);
 
   const celular = ehCelular();
   const tabela = new Tabulator(el.querySelector('#h-tabela'), {
@@ -45,6 +47,11 @@ export async function telaHistorico(el) {
     responsiveLayout: celular ? 'collapse' : false,
     placeholder: 'Nenhum atendimento encontrado',
     index: 'id',
+    rowFormatter: (row) => {
+      const d = row.getData(); const e = row.getElement();
+      e.classList.toggle('h-falta', falta(d));
+      e.classList.toggle('h-resumo', !falta(d) && noResumo(d));
+    },
     columns: [
       { title: 'Mês', field: 'data_ref', width: 78, formatter: (c) => mesAno(c.getValue()), sorter: 'string' },
       { title: 'Obra', field: 'sigla', width: 70, headerTooltip: 'Empreendimento', tooltip: (e, c) => c.getRow().getData().empreendimento },
@@ -64,18 +71,11 @@ export async function telaHistorico(el) {
     const busca = semAcento(el.querySelector('#h-busca').value).trim();
     const obra = el.querySelector('#h-obra').value;
     const cat = el.querySelector('#h-cat').value;
-    const clas = el.querySelector('#h-clas').value;
-    const resp = el.querySelector('#h-resp').value;
-    const de = el.querySelector('#h-de').value;
-    const ate = el.querySelector('#h-ate').value;
+    const mes = el.querySelector('#h-mes').value;
     tabela.setFilter((d) => {
       if (obra && d.empreendimento !== obra) return false;
       if (cat && d.categoria !== cat) return false;
-      if (clas && d.classificacao !== clas) return false;
-      if (resp && !(d.responsaveis || '').split(' / ').includes(resp) && d.fornecedor !== resp && d.terceiro !== resp) return false;
-      const m = (d.data_ref || '').slice(0, 7);
-      if (de && m < de) return false;
-      if (ate && m > ate) return false;
+      if (mes && (d.data_ref || '').slice(0, 7) !== mes) return false;
       if (busca) {
         const texto = semAcento(`${d.descricao} ${d.solucao} ${d.unidade} ${d.sigla} ${d.empreendimento} ${d.codigo} ${d.responsaveis} ${d.fornecedor}`);
         if (!busca.split(/\s+/).every((p) => texto.includes(p))) return false;
@@ -89,11 +89,7 @@ export async function telaHistorico(el) {
 
   let espera;
   el.querySelector('#h-busca').addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(filtrar, 200); });
-  el.querySelectorAll('.filtros select, .filtros input[type=month]').forEach((s) => s.addEventListener('change', filtrar));
-  el.querySelector('#h-limpar').addEventListener('click', () => {
-    el.querySelectorAll('.filtros select, .filtros input').forEach((i) => { i.value = ''; });
-    filtrar();
-  });
+  el.querySelectorAll('.filtros select').forEach((s) => s.addEventListener('change', filtrar));
   el.querySelector('#h-excel').addEventListener('click', () => {
     tabela.download('xlsx', `Historico pos-obra ${new Date().toISOString().slice(0, 10)}.xlsx`, { sheetName: 'Histórico' });
   });

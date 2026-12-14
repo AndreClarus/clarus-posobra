@@ -13,7 +13,7 @@ select
   (select string_agg(eq.nome, ' / ' order by eq.nome)
      from chamado_responsaveis cr join equipes eq on eq.id = cr.equipe_id
     where cr.chamado_id = c.id) as responsaveis,
-  c.importado_de, c.criado_em
+  c.importado_de, c.criado_em, c.relatorio_id
 from chamados c
 join locais l on l.id = c.local_id
 join empreendimentos e on e.id = l.empreendimento_id
