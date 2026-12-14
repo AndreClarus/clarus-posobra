@@ -13,6 +13,7 @@ export async function telaHistorico(el) {
     <div class="titulo-linha">
       <h1>Histórico de atendimentos</h1>
       <span id="h-contador" class="contador"></span>
+      <span id="h-mes-total" class="h-mes-total"></span>
     </div>
     <div class="filtros">
       <input id="h-busca" type="search" placeholder="Buscar descrição, solução, unidade…">
@@ -98,6 +99,15 @@ export async function telaHistorico(el) {
       return true;
     });
   };
+  const totalMes = () => {
+    const hoje = new Date();
+    const m = el.querySelector('#h-mes').value || `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+    const n = dados.filter((d) => (d.data_ref || '').slice(0, 7) === m).length;
+    const nome = MESES[Number(m.slice(5, 7)) - 1];
+    el.querySelector('#h-mes-total').innerHTML = `<b>${n}</b> atendimento${n === 1 ? '' : 's'} em ${nome.charAt(0).toUpperCase() + nome.slice(1)}/${m.slice(2, 4)}`;
+  };
+  totalMes();
+  el.querySelector('#h-mes').addEventListener('change', totalMes);
   const contar = () => { el.querySelector('#h-contador').textContent = `${tabela.getDataCount('active').toLocaleString('pt-BR')} de ${dados.length.toLocaleString('pt-BR')}`; };
   tabela.on('dataFiltered', () => setTimeout(contar));
   tabela.on('tableBuilt', contar);
