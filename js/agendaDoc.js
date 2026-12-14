@@ -72,7 +72,7 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
     </div>`;
   };
 
-  const BRANCA = '<div class="doc-linha doc-branca" tabindex="0" title="Linha em branco – clique para escolher um atendimento em aberto"><span class="doc-alca" draggable="true" title="Arraste para mover">⠿</span></div>';
+  const BRANCA = '<div class="doc-linha doc-branca" tabindex="0" title="Linha em branco – clique para escolher um atendimento em aberto"><span class="doc-alca" draggable="true" title="Arraste para mover">⠿</span><button type="button" class="doc-excluir" title="Excluir esta linha em branco">✕ Excluir</button></div>';
   const dias = [];
   for (let d = deIso(de); iso(d) <= ate; d.setDate(d.getDate() + 1)) {
     const k = iso(d); const fds = d.getDay() === 0 || d.getDay() === 6;
@@ -216,7 +216,10 @@ export async function desenharDoc(caixa, { visitas, de, ate, equipes, recarregar
   // ---------- linha em branco: escolher atendimento em aberto ----------
   function fecharEscolha() { document.querySelector('.doc-escolha')?.remove(); }
   function ligarBranca(b) {
-    b.addEventListener('click', (ev) => { if (!ev.target.closest('.doc-alca')) abrirEscolha(b); });
+    b.addEventListener('click', (ev) => {
+      if (ev.target.closest('.doc-excluir')) { ev.stopPropagation(); const dia = b.closest('.doc-dia'); fecharEscolha(); b.remove(); salvarDia(dia); return; }
+      if (!ev.target.closest('.doc-alca')) abrirEscolha(b);
+    });
     b.addEventListener('keydown', (ev) => {
       if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); const dia = b.closest('.doc-dia'); fecharEscolha(); b.remove(); salvarDia(dia); }
       else if (ev.key === 'Enter') { ev.preventDefault(); abrirEscolha(b); }

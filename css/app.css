@@ -780,3 +780,9 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
   .modal.msg .msg-editor { flex: 1 1 0; min-height: 0; max-height: none; }
   .modal.msg .msg-colunas.msg-passos-ativo { overflow-y: auto; }
 }
+.doc-branca { position: relative; }
+.doc-branca:hover::after, .doc-branca:focus::after { content: 'clique para escolher um atendimento em aberto'; }
+.doc-excluir { display: none; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 1px solid #f3b4a8; background: #fff; color: #c0392b; border-radius: 6px; font-size: .72rem; padding: 1px 8px; cursor: pointer; line-height: 1.4; }
+.doc-branca:hover .doc-excluir, .doc-branca:focus .doc-excluir { display: block; }
+.doc-excluir:hover { background: #fdecea; }
+@media (hover: none) { .doc-excluir { display: block; } }
