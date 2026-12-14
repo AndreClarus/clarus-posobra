@@ -25,7 +25,8 @@ export async function telaHistorico(el) {
     <div id="h-tabela" class="tabela"></div>
   </section>`;
 
-  const dados = await carregarChamados();
+  // só o que já foi concluído; os em andamento ficam na tela Em aberto
+  const dados = (await carregarChamados()).filter((d) => d.status === 'concluido');
   const opcoes = (sel, valores) => {
     const s = el.querySelector(sel);
     [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt')).forEach((v) => s.add(new Option(v, v)));
