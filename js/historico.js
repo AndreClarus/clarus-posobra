@@ -64,7 +64,7 @@ export async function telaHistorico(el) {
       { title: 'Descrição do problema', field: 'descricao', ...w('descricao', { minWidth: 220 }), tooltip: true },
       { title: 'Solução', field: 'solucao', ...w('solucao', { minWidth: 200 }), tooltip: true, responsive: 2 },
       { title: 'Classificação', field: 'classificacao', hozAlign: 'center', headerHozAlign: 'center', ...w('classificacao', { width: 140 }), responsive: 3,
-        formatter: (c) => { const r = c.getRow().getData(); const v = CLASSIFICACAO[c.getValue()] || ''; return esc(r.fornecedor && c.getValue() === 'fornecedor' ? `${v}: ${r.fornecedor}` : v); } },
+        formatter: (c) => { const r = c.getRow().getData(); const v = CLASSIFICACAO[c.getValue()] || ''; return esc(c.getValue() === 'fornecedor' && r.fornecedor ? r.fornecedor : c.getValue() === 'clarus' ? 'Clarus' : v); } },
       { title: 'Responsável', field: 'responsaveis', hozAlign: 'center', headerHozAlign: 'center', ...w('responsaveis', { width: 140 }), responsive: 2, tooltip: true },
       { title: 'Código', field: 'codigo', ...w('codigo', { width: 130 }), responsive: 4, visible: !celular },
       { title: 'Categoria', field: 'categoria', ...w('categoria', { width: 140 }), responsive: 3, tooltip: true },
