@@ -1,5 +1,6 @@
 import { buscarTudo, emCache, mesAno, esc, semAcento, CLASSIFICACAO, ehCelular } from './util.js';
 import { carregarEmpreendimentos } from './listas.js';
+import { db } from './config.js';
 
 const COLUNAS = 'id,codigo,status,classificacao,empreendimento,sigla,local_id,unidade,data_ref,mes_referencia,data_conclusao,descricao,solucao,categoria,fornecedor,terceiro,responsaveis,relatorio_id,importado_de';
 
@@ -40,9 +41,13 @@ export async function telaHistorico(el) {
   const noResumo = (d) => d.status === 'concluido' && !d.relatorio_id && doSistema(d);
 
   const celular = ehCelular();
+  let larg = {};
+  try { const { data: pref } = await db.from('preferencias').select('valor').eq('chave', 'historico.colunas').maybeSingle(); larg = pref?.valor || {}; } catch { /* sem preferência */ }
+  const w = (campo, padrao) => (larg[campo] ? { width: larg[campo] } : padrao);
   const tabela = new Tabulator(el.querySelector('#h-tabela'), {
     data: dados,
     layout: 'fitColumns',
+    resizableColumnFit: true,
     height: celular ? 'calc(100vh - 230px)' : 'calc(100vh - 150px)',
     responsiveLayout: celular ? 'collapse' : false,
     placeholder: 'Nenhum atendimento encontrado',
@@ -53,17 +58,26 @@ export async function telaHistorico(el) {
       e.classList.toggle('h-resumo', !falta(d) && noResumo(d));
     },
     columns: [
-      { title: 'Mês', field: 'data_ref', width: 78, formatter: (c) => mesAno(c.getValue()), sorter: 'string' },
-      { title: 'Obra', field: 'sigla', width: 70, headerTooltip: 'Empreendimento', tooltip: (e, c) => c.getRow().getData().empreendimento },
-      { title: 'Unid.', field: 'unidade', width: 90, tooltip: true },
-      { title: 'Descrição do problema', field: 'descricao', minWidth: 220, tooltip: true },
-      { title: 'Solução', field: 'solucao', minWidth: 200, tooltip: true, responsive: 2 },
-      { title: 'Categoria', field: 'categoria', width: 140, responsive: 3, tooltip: true },
-      { title: 'Classificação', field: 'classificacao', width: 140, responsive: 3,
+      { title: 'Mês', field: 'data_ref', ...w('data_ref', { width: 78 }), formatter: (c) => mesAno(c.getValue()), sorter: 'string' },
+      { title: 'Obra', field: 'sigla', ...w('sigla', { width: 70 }), headerTooltip: 'Empreendimento', tooltip: (e, c) => c.getRow().getData().empreendimento },
+      { title: 'Unid.', field: 'unidade', ...w('unidade', { width: 110 }), tooltip: true },
+      { title: 'Descrição do problema', field: 'descricao', ...w('descricao', { minWidth: 220 }), tooltip: true },
+      { title: 'Solução', field: 'solucao', ...w('solucao', { minWidth: 200 }), tooltip: true, responsive: 2 },
+      { title: 'Classificação', field: 'classificacao', ...w('classificacao', { width: 140 }), responsive: 3,
         formatter: (c) => { const r = c.getRow().getData(); const v = CLASSIFICACAO[c.getValue()] || ''; return esc(r.fornecedor && c.getValue() === 'fornecedor' ? `${v}: ${r.fornecedor}` : v); } },
-      { title: 'Responsável', field: 'responsaveis', width: 140, responsive: 2, tooltip: true },
-      { title: 'Código', field: 'codigo', width: 130, responsive: 4, visible: !celular },
+      { title: 'Responsável', field: 'responsaveis', ...w('responsaveis', { width: 140 }), responsive: 2, tooltip: true },
+      { title: 'Código', field: 'codigo', ...w('codigo', { width: 130 }), responsive: 4, visible: !celular },
+      { title: 'Categoria', field: 'categoria', ...w('categoria', { width: 140 }), responsive: 3, tooltip: true },
     ],
+  });
+  // larguras ajustadas à mão ficam salvas
+  let salvarLarg;
+  tabela.on('columnResized', () => {
+    clearTimeout(salvarLarg);
+    salvarLarg = setTimeout(async () => {
+      const valor = Object.fromEntries(tabela.getColumns().map((c) => [c.getField(), Math.round(c.getWidth())]));
+      await db.from('preferencias').upsert({ chave: 'historico.colunas', valor, atualizado_em: new Date().toISOString() });
+    }, 400);
   });
   tabela.on('rowClick', (e, row) => { location.hash = `#/unidade/${row.getData().local_id}`; });
 

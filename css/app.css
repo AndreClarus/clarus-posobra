@@ -804,3 +804,4 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 #historico .tabulator-cell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #historico .titulo-linha { margin-bottom: 8px; }
 .tabulator-tooltip { max-width: 520px; white-space: normal; background: #1f2a44; color: #fff; border-radius: 8px; padding: 8px 10px; font-size: .85rem; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.tabulator-tooltip { background: #fff !important; color: #1f2a44 !important; border: 1px solid #d0d5dd; box-shadow: 0 8px 24px rgba(16,24,40,.14) !important; }
