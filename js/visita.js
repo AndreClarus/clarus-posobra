@@ -2,7 +2,7 @@
 import { db } from './config.js';
 import { carregarListas } from './listas.js';
 import { concluir } from './chamado.js';
-import { esc, aviso, limparCache } from './util.js';
+import { esc, aviso, limparCache, CLASSIFICACAO } from './util.js';
 
 export const STATUS_VISITA = {
   pretendida:       { nome: 'Pretendida (sem confirmação)', curto: 'Pretendida', cor: '#f08c2e', fundo: '#fff1e2', texto: '#8a4510' },
@@ -60,6 +60,9 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
   const proprias = ativas.filter((e) => e.tipo === 'propria');
   const terceiros = ativas.filter((e) => e.tipo !== 'propria');
 
+  const localId = visita?.local_id || chamado.local_id || null;
+  // conclusão no próprio formulário: atendimento ainda aberto, ou compromisso avulso de uma unidade
+  const podeConcluir = (chamado.id && chamado.status !== 'concluido') || !chamado.id;
   const modal = document.createElement('div');
   modal.className = 'modal-fundo';
   modal.innerHTML = `
@@ -86,6 +89,18 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
       </div>
       <select name="terc"><option value="">+ Terceiro (opcional)</option>${terceiros.map((e) => `<option value="${e.id}" ${escolhidas.has(e.id) ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}</select>
     </fieldset>
+    ${podeConcluir ? `<fieldset class="visita-conclusao" id="v-conclusao" hidden>
+      <legend>Conclusão do atendimento</legend>
+      ${chamado.id ? '' : `<p class="suave">${localId ? 'Este compromisso não tem atendimento: ao salvar, ele entra no histórico como um atendimento já concluído.' : 'Este compromisso não está ligado a uma unidade cadastrada, então a conclusão não vai para o histórico.'}</p>`}
+      <label>Solução aplicada<textarea name="solucao" rows="3" placeholder="Ex.: Foi realizada a substituição…"></textarea></label>
+      <div class="conc-sub">Quem executou</div>
+      <div class="opcoes-equipe">${proprias.map((e) => `<label class="opcao"><input type="checkbox" name="resp" value="${e.id}">${esc(e.nome)}</label>`).join('')}</div>
+      <select name="resp_terc"><option value="">+ Terceiro ou fornecedor (opcional)</option>${terceiros.map((e) => `<option value="${e.id}">${esc(e.nome)}</option>`).join('')}</select>
+      <div class="conc-sub">Classificação</div>
+      <div class="opcoes-clas">${['clarus', 'fornecedor', 'cortesia', 'melhoria', 'reforma'].map((k) => `<label class="opcao"><input type="radio" name="clas" value="${k}">${CLASSIFICACAO[k]}</label>`).join('')}</div>
+      <select name="fornecedor" hidden><option value="">Qual fornecedor?</option>${terceiros.map((e) => `<option value="${e.id}">${esc(e.nome)}</option>`).join('')}</select>
+      <label>Data da conclusão<input type="date" name="data_conc" value="${v.data || ''}"></label>
+    </fieldset>` : ''}
     <fieldset class="visita-anexos">
       <legend>Fotos e vídeos</legend>
       <div class="anexos" id="v-anexos"><p class="suave">${visita ? 'Carregando…' : 'Nenhum arquivo.'}</p></div>
@@ -107,6 +122,25 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
   const f = modal.querySelector('form');
   const fechar = () => modal.remove();
   modal.querySelector('[data-acao=cancelar]').addEventListener('click', fechar);
+  const conc = f.querySelector('#v-conclusao');
+  const usaConclusao = () => conc && !conc.hidden && (chamado.id || localId);
+  if (conc) {
+    const mostrar = () => {
+      const era = conc.hidden;
+      conc.hidden = f.status.value !== 'concluida';
+      if (era && !conc.hidden) {
+        // traz a equipe da visita como quem executou
+        const eqs = new Set([...f.querySelectorAll('input[name=eq]:checked')].map((i) => i.value));
+        conc.querySelectorAll('input[name=resp]').forEach((i) => { if (eqs.has(i.value)) i.checked = true; });
+        if (f.terc.value && !f.resp_terc.value) f.resp_terc.value = f.terc.value;
+        if (!f.data_conc.value) f.data_conc.value = f.data.value;
+        f.solucao.focus();
+      }
+    };
+    f.status.addEventListener('change', mostrar);
+    mostrar();
+    conc.querySelectorAll('input[name=clas]').forEach((r) => r.addEventListener('change', () => { f.fornecedor.hidden = f.clas.value !== 'fornecedor'; }));
+  }
 
   // ---------- fotos e vídeos da visita ----------
   let novos = [];
@@ -149,6 +183,15 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
     ev.preventDefault();
     const eqs = [...f.querySelectorAll('input[name=eq]:checked')].map((i) => Number(i.value));
     if (f.terc.value) eqs.push(Number(f.terc.value));
+    const erroEl = f.querySelector('.erro');
+    let dadosConc = null;
+    if (usaConclusao() && f.solucao.value.trim()) {
+      const resp = [...f.querySelectorAll('input[name=resp]:checked')].map((i) => Number(i.value));
+      if (f.resp_terc.value) resp.push(Number(f.resp_terc.value));
+      const falta = !f.solucao.value.trim() ? 'a solução aplicada' : !resp.length ? 'quem executou' : !f.clas.value ? 'a classificação' : f.clas.value === 'fornecedor' && !f.fornecedor.value ? 'qual fornecedor' : !f.data_conc.value ? 'a data da conclusão' : '';
+      if (falta) { erroEl.textContent = `Para concluir, informe ${falta}.`; erroEl.hidden = false; return; }
+      dadosConc = { resp, campos: { status: 'concluido', solucao: f.solucao.value.trim(), data_conclusao: f.data_conc.value, classificacao: f.clas.value, fornecedor_id: f.clas.value === 'fornecedor' ? Number(f.fornecedor.value) : null } };
+    }
     const reg = {
       chamado_id: chamado.id || null,
       ...(visita ? {} : { local_id: chamado.local_id || null }),
@@ -167,6 +210,22 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
     await db.from('visita_equipes').delete().eq('visita_id', r.data.id);
     if (eqs.length) await db.from('visita_equipes').insert(eqs.map((equipe_id) => ({ visita_id: r.data.id, equipe_id })));
     await acompanharChamado(chamado, reg.status);
+    if (dadosConc) {
+      let cid = chamado.id;
+      if (!cid) {
+        const novo = await db.from('chamados').insert({ local_id: localId, data_recebimento: reg.data, descricao: reg.descricao || 'Compromisso da agenda', ...dadosConc.campos }).select('id').single();
+        if (novo.error) { erroEl.textContent = `Visita salva, mas não concluiu: ${novo.error.message}`; erroEl.hidden = false; return; }
+        cid = novo.data.id;
+        await db.from('visitas').update({ chamado_id: cid }).eq('id', r.data.id);
+        await db.from('anexos').update({ chamado_id: cid }).eq('visita_id', r.data.id).is('chamado_id', null);
+        chamado = { ...chamado, id: cid };
+      } else {
+        const up = await db.from('chamados').update(dadosConc.campos).eq('id', cid);
+        if (up.error) { erroEl.textContent = `Visita salva, mas não concluiu: ${up.error.message}`; erroEl.hidden = false; return; }
+      }
+      await db.from('chamado_responsaveis').delete().eq('chamado_id', cid);
+      await db.from('chamado_responsaveis').insert(dadosConc.resp.map((equipe_id) => ({ chamado_id: cid, equipe_id })));
+    }
     if (novos.length) {
       const botao = f.querySelector('[type=submit]'); botao.disabled = true;
       try {
@@ -177,8 +236,8 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
     }
     fechar();
     limparCache('chamados');
-    aviso(visita ? 'Visita atualizada' : 'Visita agendada');
-    if (reg.status === 'concluida' && chamado.id && chamado.status !== 'concluido') concluir(chamado, () => aoSalvar());
+    aviso(dadosConc ? 'Visita salva e atendimento concluído. Ele vai entrar no próximo Resumo semanal.' : visita ? 'Visita atualizada' : 'Visita agendada');
+    if (!dadosConc && reg.status === 'concluida' && chamado.id && chamado.status !== 'concluido') concluir(chamado, () => aoSalvar());
     else aoSalvar();
   });
 }

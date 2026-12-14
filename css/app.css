@@ -786,3 +786,8 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 .doc-branca:hover .doc-excluir, .doc-branca:focus .doc-excluir { display: block; }
 .doc-excluir:hover { background: #fdecea; }
 @media (hover: none) { .doc-excluir { display: block; } }
+.visita-conclusao { border-color: #9fd8b5 !important; background: #f3fbf6; }
+.visita-conclusao legend { color: #17663a !important; font-weight: 600; }
+.visita-conclusao .conc-sub { font-size: .85rem; color: var(--suave); margin-top: 2px; }
+.visita-conclusao textarea { width: 100%; }
+.visita-conclusao[hidden], .visita-conclusao select[hidden] { display: none !important; }
