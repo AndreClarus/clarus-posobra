@@ -79,7 +79,8 @@ export async function abrirChamado(id, aoMudar = () => {}) {
     <h3>Linha do tempo</h3>
     <ol class="eventos">
       ${eventos.map((e) => `<li><span>${e.quando && e.quando.length > 10 ? new Date(e.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : (e.quando?.endsWith('-01') && c.importado_de ? mesAno(e.quando) : dataBR(e.quando))}</span>${esc(e.texto)}</li>`).join('')}
-    </ol>`;
+    </ol>
+    <div class="painel-acoes painel-excluir"><button class="btn btn-perigo" data-acao="excluir">Excluir atendimento</button></div>`;
   painel.querySelector('.painel-fechar').addEventListener('click', fecharPainel);
   desenharAnexos(painel, anexos || []);
   painel.querySelector('[data-acao=ver]')?.addEventListener('click', async (ev) => {
@@ -97,6 +98,12 @@ export async function abrirChamado(id, aoMudar = () => {}) {
   aceitarColarArrastar(painel, subir);
   painel.querySelector('[data-acao=agendar]')?.addEventListener('click', () => { fecharPainel(); abrirVisita({ chamado: c }, aoMudar); });
   painel.querySelector('[data-acao=concluir]')?.addEventListener('click', () => concluir(c, () => { fecharPainel(); aoMudar(); }));
+  painel.querySelector('[data-acao=excluir]').addEventListener('click', async () => {
+    if (!confirm(`Excluir o atendimento ${c.codigo} (${c.unidade} ${c.sigla} – ${c.descricao})?\n\nEle some do sistema junto com as visitas da agenda e a linha do tempo. Não dá para desfazer.`)) return;
+    const { error } = await db.from('chamados').delete().eq('id', c.id);
+    if (error) { aviso(error.message, 'erro'); return; }
+    fecharPainel(); limparCache('chamados'); aviso(`Atendimento ${c.codigo} excluído`); aoMudar();
+  });
 }
 
 function desenharAnexos(painel, anexos) {

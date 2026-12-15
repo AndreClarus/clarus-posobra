@@ -807,3 +807,6 @@ body.lateral-recolhida .usuario { flex-direction: column; padding: 10px 0 0; }
 .tabulator-tooltip { background: #fff !important; color: #1f2a44 !important; border: 1px solid #d0d5dd; box-shadow: 0 8px 24px rgba(16,24,40,.14) !important; }
 .h-mes-total { margin-left: 8px; background: #e6f6ec; color: #17663a; border: 1px solid #9fd8b5; border-radius: 99px; padding: 4px 12px; font-size: .9rem; }
 .h-mes-total b { font-size: 1.05rem; }
+.painel-excluir { margin-top: 18px; padding-top: 12px; border-top: 1px dashed var(--linha); }
+.btn-perigo { color: #c0392b !important; border-color: #f3b4a8 !important; background: #fff !important; }
+.btn-perigo:hover { background: #fdecea !important; }
