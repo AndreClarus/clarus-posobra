@@ -39,6 +39,12 @@ export async function completarVisitas(visitas) {
 }
 
 // Status do chamado acompanha a visita (sem mexer nos terceirizados)
+// Sem nenhuma visita pendente (excluída ou cancelada), o atendimento volta a "Sem previsão"
+export async function voltarSemVisita(chamado) {
+  if (!chamado?.id || !['agendado', 'aguardando_cliente'].includes(chamado.status)) return;
+  const { data } = await db.from('visitas').select('id').eq('chamado_id', chamado.id).in('status', ['pretendida', 'confirmada', 'falta_acabamento']).limit(1);
+  if (!data?.length) await db.from('chamados').update({ status: 'sem_previsao' }).eq('id', chamado.id);
+}
 export async function acompanharChamado(chamado, statusVisita) {
   if (!chamado || !chamado.id || chamado.status === 'concluido' || chamado.status === 'terceirizado') return;
   const novo = statusVisita === 'pretendida' ? 'aguardando_cliente'
@@ -166,6 +172,7 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
     if (!confirm('Excluir esta visita da agenda?')) return;
     const { error } = await db.from('visitas').delete().eq('id', visita.id);
     if (error) { aviso(error.message, 'erro'); return; }
+    await voltarSemVisita(chamado);
     fechar(); limparCache('chamados'); aviso('Visita excluída'); aoSalvar();
   });
   modal.querySelector('[data-acao=mensagem]')?.addEventListener('click', async () => {
@@ -210,6 +217,7 @@ export async function abrirVisita({ visita = null, chamado, data = '' }, aoSalva
     await db.from('visita_equipes').delete().eq('visita_id', r.data.id);
     if (eqs.length) await db.from('visita_equipes').insert(eqs.map((equipe_id) => ({ visita_id: r.data.id, equipe_id })));
     await acompanharChamado(chamado, reg.status);
+    if (reg.status === 'cancelada') await voltarSemVisita(chamado);
     if (dadosConc) {
       let cid = chamado.id;
       if (!cid) {
